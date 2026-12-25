@@ -1,0 +1,1009 @@
+@import 'tailwindcss';
+
+/* ============================================================
+   NEXORA AI — DESIGN SYSTEM
+   Deep black / graphite surfaces, orange-amber accents,
+   silver-white text, thin borders, soft radii.
+   ============================================================ */
+
+@theme {
+  --color-void: #050505;
+  --color-base: #090909;
+  --color-surface: #101010;
+  --color-surface-2: #181818;
+  --color-surface-3: #1a1a1a;
+  --color-line: #252525;
+  --color-line-strong: #343434;
+  --color-ink: #f5f5f5;
+  --color-ink-2: #a0a0a0;
+  --color-ink-3: #6f6f6f;
+  --color-brand: #ff8500;
+  --color-brand-2: #ff6a00;
+  --color-brand-3: #ffb347;
+  --color-ok: #22c55e;
+  --color-warn: #f59e0b;
+  --color-err: #ef4444;
+  --font-sans: 'Inter Variable', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --radius-card: 12px;
+}
+
+:root {
+  color-scheme: dark;
+  --accent: #ff8500;
+  --accent-hover: #ff9b20;
+  --accent-2: #ff6a00;
+  --accent-soft: rgba(255, 138, 30, 0.14);
+  --sidebar-w: 252px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 99px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-void);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+}
+
+@layer base {
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+}
+button {
+  cursor: pointer;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+::selection {
+  background: rgba(255, 138, 30, 0.35);
+}
+
+/* ---------- Ambient background (curved orange light streaks) ---------- */
+.nx-ambient {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+.nx-ambient::before {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(42% 34% at 82% 8%, rgba(255, 122, 26, 0.08), transparent 60%),
+    radial-gradient(38% 30% at 4% 92%, rgba(255, 106, 0, 0.06), transparent 62%),
+    radial-gradient(30% 26% at 50% 120%, rgba(255, 160, 60, 0.04), transparent 70%);
+  animation: nx-breathe 14s ease-in-out infinite alternate;
+}
+.nx-ambient svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.nx-streak {
+  fill: none;
+  stroke-linecap: round;
+  filter: blur(0.5px);
+}
+.nx-streak-a {
+  stroke: url(#nx-grad-streak);
+  stroke-width: 1.4;
+  opacity: 0.4;
+  stroke-dasharray: 620 1400;
+  animation: nx-dash 26s linear infinite;
+}
+.nx-streak-b {
+  stroke: rgba(255, 133, 0, 0.18);
+  stroke-width: 1.1;
+  stroke-dasharray: 420 1600;
+  animation: nx-dash 38s linear infinite reverse;
+}
+.nx-streak-c {
+  stroke: rgba(255, 179, 71, 0.18);
+  stroke-width: 2.4;
+  filter: blur(6px);
+}
+@keyframes nx-dash {
+  to {
+    stroke-dashoffset: -2020;
+  }
+}
+@keyframes nx-breathe {
+  from {
+    opacity: 0.75;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-1.5%, 1.5%, 0) scale(1.05);
+  }
+}
+
+/* Fine noise so flat blacks don't band */
+.nx-noise {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+}
+
+/* ---------- Sidebar ---------- */
+.nx-sidebar {
+  width: var(--sidebar-w);
+  background: #090909;
+  border-right: 1px solid var(--color-line);
+  transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.nx-sidebar.collapsed {
+  width: 72px;
+}
+/* Шапка в свёрнутом виде: логотип + кнопка разворота влезают в 72px */
+.nx-sidebar.collapsed .nx-side-head {
+  padding: 12px 6px 8px;
+  gap: 2px;
+}
+.nx-sidebar.collapsed .nx-side-logo svg,
+.nx-sidebar.collapsed .nx-side-logo img {
+  width: 26px;
+  height: 26px;
+}
+.nx-sidebar.collapsed .nx-side-toggle {
+  width: 26px !important;
+  height: 26px !important;
+}
+.nx-sidebar.collapsed .nx-side-label,
+.nx-sidebar.collapsed .nx-side-tagline,
+.nx-sidebar.collapsed .nx-side-status-text,
+.nx-sidebar.collapsed .nx-side-sep {
+  display: none;
+}
+.nx-sidebar.collapsed .nx-nav-item {
+  justify-content: center;
+  padding: 0;
+  gap: 0;
+}
+.nx-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  height: 56px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  color: var(--color-ink-2);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  transition:
+    color 0.16s ease,
+    background 0.16s ease,
+    border-color 0.16s ease;
+  border: 1px solid transparent;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.12s ease;
+  position: relative;
+}
+.nx-nav-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.nx-nav-item svg {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  stroke-width: 1.8;
+}
+.nav-home-route .nx-nav-item,
+.nav-chat-route .nx-nav-item {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+.nav-home-route .nx-nav-item.nav-home.active {
+  height: 58px;
+  margin-bottom: 4px;
+}
+.nx-nav-item:hover {
+  color: var(--color-ink);
+  background: rgba(255, 255, 255, 0.045);
+}
+.nx-nav-item:active {
+  transform: scale(0.985);
+}
+.nx-nav-item.active {
+  color: #fff;
+  background: linear-gradient(135deg, rgba(255, 138, 30, 0.24), rgba(255, 138, 30, 0.055));
+  border-color: rgba(255, 138, 30, 0.85);
+  box-shadow: 0 6px 18px -10px rgba(255, 122, 26, 0.45);
+}
+.nx-nav-item.active .nx-nav-icon {
+  color: var(--accent);
+}
+.nx-nav-item.active svg {
+  stroke-width: 1.9;
+}
+.nx-nav-item.nav-home.active {
+  background: linear-gradient(90deg, #ff8a1e 0%, #ff8a1e 20%, #4a2b15 55%, #191919 100%);
+  border-color: rgba(255, 174, 85, 0.8);
+}
+.nx-nav-item.nav-home.active .nx-nav-icon {
+  color: #fff;
+  background: #ff8a1e;
+}
+.nx-nav-item.active:hover {
+  color: #fff;
+  background: linear-gradient(135deg, rgba(255, 138, 30, 0.32), rgba(255, 138, 30, 0.08));
+}
+.nx-nav-item.nav-home.active:hover {
+  background: linear-gradient(90deg, #ff9a2e 0%, #ff9a2e 20%, #553018 55%, #1d1d1d 100%);
+}
+.nx-sidebar.collapsed .nx-side-logo {
+  width: 32px !important;
+  height: 32px !important;
+}
+.nx-sidebar.collapsed .nx-side-status {
+  padding: 12px;
+}
+
+/* ---------- Buttons ---------- */
+.nx-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  border: 1px solid var(--color-line-strong);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--color-ink);
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease,
+    transform 0.12s ease,
+    box-shadow 0.2s ease;
+  white-space: nowrap;
+}
+.nx-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+.nx-btn:active {
+  transform: translateY(1px) scale(0.99);
+}
+.nx-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.nx-btn-primary {
+  background: linear-gradient(135deg, #ff9a2e 0%, #ff7a00 60%, #f06400 100%);
+  border-color: rgba(255, 190, 110, 0.6);
+  color: #17100a;
+  box-shadow: 0 8px 24px -10px rgba(255, 122, 26, 0.7);
+}
+.nx-btn-primary:hover {
+  background: linear-gradient(135deg, #ffab4d 0%, #ff8a1e 60%, #ff7a00 100%);
+  box-shadow: 0 10px 28px -8px rgba(255, 122, 26, 0.8);
+}
+.nx-btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-ink-2);
+}
+.nx-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-ink);
+  border-color: transparent;
+}
+.nx-icon-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-ink-2);
+  transition: all 0.16s ease;
+  position: relative;
+}
+.nx-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--color-ink);
+  border-color: var(--color-line);
+}
+.nx-composer .nx-icon-btn {
+  color: var(--color-ink);
+}
+
+/* ---------- Cards ---------- */
+.nx-card {
+  background: rgba(16, 16, 16, 0.96);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  position: relative;
+}
+.nx-card-hover {
+  transition:
+    transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.22s ease,
+    box-shadow 0.28s ease;
+  will-change: transform;
+}
+.nx-card-hover:hover {
+  background: #181818;
+  border-color: rgba(255, 138, 30, 0.4);
+  box-shadow:
+    0 18px 46px -22px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(255, 138, 30, 0.12),
+    0 12px 40px -18px rgba(255, 122, 26, 0.35);
+}
+
+/* Gradient top-border sheen for feature cards */
+.nx-sheen::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+  transform: skewX(-18deg);
+  transition: left 0.6s ease;
+  pointer-events: none;
+}
+.nx-sheen:hover::after {
+  left: 120%;
+}
+
+/* ---------- Inputs ---------- */
+.nx-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--color-line);
+  color: var(--color-ink);
+  outline: none;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    background 0.16s ease;
+}
+.nx-input::placeholder {
+  color: var(--color-ink-3);
+}
+.nx-input:hover {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.nx-input:focus {
+  border-color: rgba(255, 138, 30, 0.65);
+  box-shadow: 0 0 0 3px rgba(255, 138, 30, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+}
+textarea.nx-input {
+  height: auto;
+  padding: 10px 14px;
+  resize: none;
+}
+
+/* ---------- Chips / pills ---------- */
+.nx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink-2);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--color-line);
+  transition: all 0.15s ease;
+}
+.nx-chip:hover {
+  color: var(--color-ink);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+.nx-chip.active {
+  color: #fff;
+  background: linear-gradient(135deg, rgba(255, 154, 46, 0.95), rgba(255, 122, 0, 0.95));
+  border-color: rgba(255, 190, 110, 0.6);
+  box-shadow: 0 6px 18px -8px rgba(255, 122, 26, 0.7);
+}
+
+/* ---------- Badges ---------- */
+.nx-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* ---------- Focus ring ---------- */
+:focus-visible {
+  outline: 1.5px solid rgba(255, 133, 0, 0.5);
+  outline-offset: 1px;
+}
+/* Текстовые поля не рисуют рамку при клике — только акцентную границу */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[contenteditable]:focus-visible {
+  outline: none;
+}
+
+/* ---------- 3D logo ---------- */
+.nx-logo3d-wrap {
+  perspective: 900px;
+}
+.nx-logo3d {
+  transform-style: preserve-3d;
+  transition: transform 0.18s ease-out;
+  animation: nx-float 7s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes nx-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -10px;
+  }
+}
+.nx-orbit {
+  transform-style: preserve-3d;
+  animation: nx-orbit-spin 16s linear infinite;
+}
+@keyframes nx-orbit-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+.nx-glow-pulse {
+  animation: nx-glow 5.5s ease-in-out infinite;
+}
+@keyframes nx-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.06);
+  }
+}
+
+/* ---------- Chat ---------- */
+.nx-bubble-user {
+  background: linear-gradient(135deg, rgba(255, 138, 30, 0.16), rgba(255, 106, 0, 0.1));
+  border: 1px solid rgba(255, 138, 30, 0.32);
+}
+.nx-bubble-ai {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--color-line);
+}
+.nx-typing-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--color-brand);
+  animation: nx-typing 1.2s ease-in-out infinite;
+}
+.nx-typing-dot:nth-child(2) {
+  animation-delay: 0.18s;
+}
+.nx-typing-dot:nth-child(3) {
+  animation-delay: 0.36s;
+}
+@keyframes nx-typing {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+
+/* ---------- Misc animations ---------- */
+.nx-fade-in {
+  animation: nx-fade 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes nx-fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.nx-pop-in {
+  animation: nx-pop 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+.nx-pop-in.nx-pop-closing {
+  animation: nx-pop-out 0.14s ease-in both;
+}
+@keyframes nx-pop-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97) translateY(4px);
+  }
+}
+
+/* ---------- Глобальный тумблер анимаций (Настройки → Анимации) ---------- */
+.nx-motion-off *,
+.nx-motion-off *::before,
+.nx-motion-off *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+/* Загрузчики и индикаторы продолжают вращаться */
+.nx-motion-off .animate-spin {
+  animation-duration: 1s !important;
+  animation-iteration-count: infinite !important;
+}
+.nx-motion-off .nx-breathe,
+.nx-motion-off .nx-dash {
+  animation: none !important;
+}
+@keyframes nx-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+.nx-shimmer {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04) 25%, rgba(255, 255, 255, 0.09) 50%, rgba(255, 255, 255, 0.04) 75%);
+  background-size: 200% 100%;
+  animation: nx-shimmer 1.4s linear infinite;
+}
+@keyframes nx-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Switch */
+.nx-switch {
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--color-line);
+  position: relative;
+  transition: background 0.18s ease;
+  flex: none;
+}
+.nx-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 99px;
+  background: #d4d4d8;
+  transition:
+    transform 0.18s ease,
+    background 0.18s ease;
+}
+.nx-switch.on {
+  background: linear-gradient(135deg, #ff9a2e, #ff7a00);
+  border-color: rgba(255, 190, 110, 0.5);
+}
+.nx-switch.on::after {
+  transform: translateX(18px);
+  background: #fff;
+}
+
+/* Markdown-ish message text */
+.nx-md p {
+  margin: 0 0 10px;
+}
+.nx-md p:last-child {
+  margin-bottom: 0;
+}
+.nx-md pre {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #0b0b0e;
+  border: 1px solid var(--color-line);
+  overflow-x: auto;
+  font-size: 12.5px;
+  line-height: 1.55;
+  font-family: 'JetBrains Mono', 'Cascadia Code', ui-monospace, monospace;
+}
+.nx-md code {
+  font-family: 'JetBrains Mono', 'Cascadia Code', ui-monospace, monospace;
+  font-size: 12.5px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--color-line);
+  padding: 1px 5px;
+  border-radius: 6px;
+}
+.nx-md pre code {
+  background: none;
+  border: none;
+  padding: 0;
+}
+.nx-md ul,
+.nx-md ol {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+.nx-md li {
+  margin: 3px 0;
+}
+.nx-md h1,
+.nx-md h2,
+.nx-md h3 {
+  margin: 14px 0 8px;
+  font-weight: 700;
+}
+.nx-md a {
+  color: var(--color-brand-3);
+  text-decoration: underline;
+}
+.nx-md blockquote {
+  margin: 10px 0;
+  padding: 6px 12px;
+  border-left: 3px solid rgba(255, 138, 30, 0.6);
+  background: rgba(255, 138, 30, 0.06);
+  border-radius: 0 8px 8px 0;
+  color: var(--color-ink-2);
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================
+   REDESIGN ADDITIONS — clean, aligned, premium
+   ============================================================ */
+
+/* ---------- Home: stat module ---------- */
+.nx-stat {
+  position: relative;
+  overflow: hidden;
+  background: rgba(16, 16, 16, 0.96);
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  padding: 16px 18px 14px;
+  transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
+}
+.nx-stat:hover {
+  background: #141414;
+  border-color: rgba(255, 138, 30, 0.35);
+  transform: translateY(-2px);
+}
+.nx-stat-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.nx-stat-value {
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.nx-stat-label {
+  font-size: 12px;
+  color: var(--color-ink-2);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.nx-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #4ade80;
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.25);
+  padding: 2px 7px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+.nx-sparkline {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 58%;
+  height: 52px;
+  opacity: 0.95;
+  pointer-events: none;
+}
+
+/* ---------- Home: quick actions ---------- */
+.nx-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 116px;
+  padding: 18px 12px 16px;
+  border-radius: 14px;
+  background: rgba(16, 16, 16, 0.96);
+  border: 1px solid var(--color-line);
+  color: var(--color-ink);
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s ease,
+    box-shadow 0.22s ease;
+  text-align: center;
+}
+.nx-tile:hover {
+  background: #1a1408;
+  border-color: rgba(255, 138, 30, 0.45);
+  transform: translateY(-2px);
+  box-shadow: 0 14px 36px -20px rgba(255, 122, 26, 0.55);
+}
+.nx-tile:active {
+  transform: scale(0.985);
+}
+.nx-tile-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+}
+.nx-tile-label {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+/* ---------- Cat hero ---------- */
+.nx-cat {
+  animation: nx-catfloat 5.5s ease-in-out infinite;
+  filter: drop-shadow(0 18px 40px rgba(120, 80, 220, 0.35));
+  user-select: none;
+  pointer-events: none;
+}
+@keyframes nx-catfloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+
+/* ---------- Code block (chat) ---------- */
+.nx-codeblock {
+  margin: 12px 0;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  background: #0b0b0e;
+}
+.nx-codeblock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  background: rgba(255, 255, 255, 0.035);
+  border-bottom: 1px solid var(--color-line);
+}
+.nx-codeblock-lang {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-ink-3);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+.nx-codeblock-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid var(--color-line-strong);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--color-ink-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  transition: all 0.14s ease;
+}
+.nx-codeblock-copy:hover {
+  background: rgba(255, 138, 30, 0.16);
+  border-color: rgba(255, 138, 30, 0.45);
+  color: var(--color-ink);
+}
+.nx-codeblock pre {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* ---------- Context menu ---------- */
+.nx-ctx {
+  position: fixed;
+  z-index: 250;
+  min-width: 208px;
+  padding: 6px;
+  border-radius: 13px;
+  background: rgba(17, 17, 19, 0.97);
+  border: 1px solid var(--color-line-strong);
+  box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+  backdrop-filter: blur(14px);
+  animation: nx-pop-in 0.14s ease both;
+}
+.nx-ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  color: var(--color-ink);
+  transition: background 0.12s ease;
+  text-align: left;
+}
+.nx-ctx-item:hover:not(:disabled) {
+  background: rgba(255, 138, 30, 0.14);
+  color: #fff;
+}
+.nx-ctx-item:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.nx-ctx-sep {
+  height: 1px;
+  margin: 5px 6px;
+  background: var(--color-line);
+}
+
+/* ---------- Account avatar: crisp centered initials ---------- */
+.nx-avatar-init {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  padding: 0;
+  text-indent: 0;
+  font-weight: 700;
+}
+
+/* ---------- Reduced-motion friendly ---------- */
+.nx-motion-off .nx-cat {
+  animation: none;
+}
+
+/* ---------- Top-right account cluster ---------- */
+.nx-top-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--color-ink-2);
+  transition: all 0.16s ease;
+}
+.nx-top-btn:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--color-ink);
+  border-color: var(--color-line-strong);
+}
+.nx-top-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 2.5px #0a0a0c;
+  line-height: 1;
+}
+.nx-top-toggle {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  color: var(--color-ink-3);
+  transition: all 0.16s ease;
+}
+.nx-top-toggle:hover {
+  color: var(--color-ink);
+  background: rgba(255, 255, 255, 0.07);
+}

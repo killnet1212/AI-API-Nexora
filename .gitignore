@@ -1,0 +1,17 @@
+# Dependencies
+nexora/node_modules/
+node_modules/
+
+# Build output
+nexora/dist/
+dist/
+
+# Runtime data (local app storage)
+nexora/data/
+nexora/workspace/
+data/
+workspace/
+
+# Logs / temp
+*.log
+.tmp/
