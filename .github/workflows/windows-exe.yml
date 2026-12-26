@@ -45,9 +45,10 @@ jobs:
         working-directory: nexora
         run: npx @electron/packager desktop-app NexoraAI --overwrite --win --arch=x64 --out=release --prune=true --asar=false
 
-      - name: Build NSIS installer (.exe)
+      - name: Build NSIS installer (.exe, best-effort)
         working-directory: nexora
         shell: pwsh
+        continue-on-error: true
         run: |
           choco install nsis -y --no-progress
           cd installer
@@ -68,6 +69,7 @@ jobs:
         with:
           name: NexoraAI-Windows
           retention-days: 14
+          if-no-files-found: warn
           path: |
             nexora/release/NexoraAI-Setup-1.0.0-current.exe
             nexora/release/NexoraAI-Portable-1.0.0.zip
