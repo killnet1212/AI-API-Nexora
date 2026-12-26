@@ -1,0 +1,76 @@
+name: Build Windows .exe
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: nexora/package-lock.json
+
+      - name: Install dependencies
+        working-directory: nexora
+        run: npm ci
+
+      - name: Typecheck & build frontend
+        working-directory: nexora
+        run: |
+          npx tsc --noEmit
+          npx vite build
+
+      - name: Bundle server
+        working-directory: nexora
+        shell: pwsh
+        run: |
+          npx esbuild server/index.ts --bundle --platform=node --format=esm --outfile=desktop-app/srv/server.bundle.mjs --banner:js="import { createRequire as __nexoraCR } from 'node:module'; const require = __nexoraCR(import.meta.url);"
+
+      - name: Stage desktop app
+        working-directory: nexora
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path desktop-app/dist | Out-Null
+          Copy-Item -Recurse -Force dist/* desktop-app/dist/
+
+      - name: Package Electron app (NSIS input)
+        working-directory: nexora
+        run: npx @electron/packager desktop-app NexoraAI --overwrite --win --arch=x64 --out=release --prune=true --asar=false
+
+      - name: Build NSIS installer (.exe, best-effort)
+        working-directory: nexora
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          choco install nsis -y --no-progress
+          cd installer
+          makensis setup.nsi
+
+      - name: Build portable edition (zip)
+        working-directory: nexora
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release/portable/NexoraAI | Out-Null
+          Copy-Item -Recurse -Force dist release/portable/NexoraAI/dist
+          Copy-Item -Force desktop-app/srv/server.bundle.mjs release/portable/NexoraAI/server.bundle.mjs
+          Copy-Item -Force installer/portable/* release/portable/NexoraAI/
+          Compress-Archive -Path release/portable/NexoraAI -DestinationPath release/NexoraAI-Portable-1.0.0.zip -Force
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: NexoraAI-Windows
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            nexora/release/NexoraAI-Setup-1.0.0-current.exe
+            nexora/release/NexoraAI-Portable-1.0.0.zip
+            nexora/release/NexoraAI-win32-x64/
