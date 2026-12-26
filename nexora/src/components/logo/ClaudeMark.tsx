@@ -117,3 +117,45 @@ export default function ClaudeMark({
     </div>
   );
 }
+
+/* ------------------------------------------------------------------
+   Assistant avatar — glowing orange disc with the Claude sun mark
+   (replaces the old orange-N orb).
+------------------------------------------------------------------ */
+export function ClaudeAvatar({ size = 34 }: { size?: number }) {
+  const rays = [50, 25, 10, 5, 2.5];
+  const inner = Math.round(size * 0.58);
+  return (
+    <span
+      className="inline-grid place-items-center flex-none rounded-full"
+      style={{
+        width: size,
+        height: size,
+        background:
+          'radial-gradient(circle at 32% 26%, #ffc06a 0%, #ff942e 42%, #ee6a05 76%, #c74a00 100%)',
+        boxShadow:
+          '0 4px 16px -4px rgba(255,122,26,0.85), inset 0 1px 2px rgba(255,255,255,0.55), inset 0 -3px 6px rgba(90,30,0,0.4)',
+        border: '1px solid rgba(255,190,120,0.55)',
+      }}
+      role="img"
+      aria-label="Claude"
+    >
+      <svg width={inner} height={inner} viewBox="0 0 100 100" style={{ overflow: 'visible' }}>
+        {[47, 37, 44, 35, 46, 34, 43, 36, 45, 37].map((len, i) => {
+          const a = i * 36;
+          const w = len > 40 ? 2.6 : 2.2;
+          const tipX = 50;
+          const tipY = 50 - len;
+          const d = `M${tipX} ${tipY} C${50 - w - 1.1} ${50 - len * 0.58} ${50 - w * 0.55} ${50 - len * 0.24} 50 ${50 - 3.2} C${50 + w * 0.55} ${50 - len * 0.24} ${50 + w + 1.1} ${50 - len * 0.58} ${tipX} ${tipY} Z`;
+          return (
+            <g key={i} transform={`rotate(${a} 50 50)`}>
+              <path d={d} fill="#fff8ec" opacity="0.96" />
+            </g>
+          );
+        })}
+        <circle cx="50" cy="50" r="11.4" fill="#fff8ec" />
+        <circle cx="50" cy="50" r="4.4" fill="#ffffff" />
+      </svg>
+    </span>
+  );
+}

@@ -5,7 +5,7 @@ import {
   LayoutGrid, Server, Brain, Database, Copy, RotateCcw, Square, Code2,
   BarChart3, AlertCircle, User, Zap,
 } from 'lucide-react';
-import { Logo3D, LogoAvatar } from '../components/logo/NexoraLogo';
+import ClaudeMark, { ClaudeAvatar } from '../components/logo/ClaudeMark';
 import ModelPicker, { fetchModels } from '../components/chat/ModelPicker';
 import { Avatar } from '../components/layout/TopBarActions';
 import { useChats, useLibrary, useUi, useProfile, useGen } from '../lib/store';
@@ -106,10 +106,17 @@ export default function ChatPage() {
   }, [thread?.messages.length, streaming?.text]);
 
   // Авто-отправка запроса, ушедшего с главной страницы
+  const autosendRef = useRef(autosend);
+  autosendRef.current = autosend;
+  const sendRef = useRef<((t: string) => void) | null>(null);
+  sendRef.current = (t: string) => send(t);
   useEffect(() => {
     if (!autosend) return;
     setAutosend(null);
-    const t = setTimeout(() => send(autosend), 120);
+    const t = setTimeout(() => {
+      const content = autosendRef.current;
+      if (content) sendRef.current?.(content);
+    }, 120);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autosend]);
@@ -507,7 +514,7 @@ function ToggleButton({ active, title, onClick, icon: Icon }: { active: boolean;
 function EmptyState({ name, onAction }: { name: string; onAction: (a: any) => void }) {
   return (
     <div className="relative left-[-10px] flex flex-col items-center justify-center text-center min-h-[100%] py-4 nx-fade-in">
-      <Logo3D size={160} />
+      <ClaudeMark size={120} />
       <h2 className="text-[clamp(28px,3vw,38px)] leading-[1.1] font-extrabold tracking-tight mt-2">
         Nexora <span style={{ color: 'var(--accent)' }}>AI</span>
       </h2>
@@ -581,7 +588,7 @@ function Message({
   return (
     <div className={`flex gap-3.5 nx-fade-in ${isMe ? 'flex-row-reverse' : ''}`}>
       <div className="flex-none pt-0.5">
-        {isMe ? <Avatar size={34} /> : <LogoAvatar size={34} />}
+        {isMe ? <Avatar size={34} /> : <ClaudeAvatar size={34} />}
       </div>
       <div className={`min-w-0 max-w-[78%] ${isMe ? 'items-end' : ''}`}>
         <div className={`flex items-center gap-2 mb-1.5 text-[11.5px] text-[var(--color-ink-3)] ${isMe ? 'justify-end' : ''}`}>

@@ -14,7 +14,7 @@ export function SendButton({
 }) {
   return (
     <button
-      className="w-[64px] h-[60px] rounded-[20px] grid place-items-center transition-transform hover:scale-105 active:scale-95 flex-none self-center disabled:opacity-50 disabled:hover:scale-100 disabled:cursor-not-allowed"
+      className="w-[58px] h-[58px] rounded-[18px] grid place-items-center transition-transform hover:scale-105 active:scale-95 flex-none self-center disabled:opacity-50 disabled:hover:scale-100 disabled:cursor-not-allowed"
       style={{
         background: 'linear-gradient(135deg, #ff9a2e, #ff7a00)',
         color: '#fff',
@@ -33,7 +33,7 @@ export function SendButton({
 export function StopButton({ onClick, title }: { onClick: () => void; title?: string }) {
   return (
     <button
-      className="w-[64px] h-[60px] rounded-[20px] grid place-items-center flex-none self-center border border-[var(--color-line-strong)] bg-[rgba(255,255,255,0.06)] hover:bg-[rgba(255,255,255,0.1)] transition-colors"
+      className="w-[58px] h-[58px] rounded-[18px] grid place-items-center flex-none self-center border border-[var(--color-line-strong)] bg-[rgba(255,255,255,0.06)] hover:bg-[rgba(255,255,255,0.1)] transition-colors"
       onClick={onClick}
       title={title || 'Остановить'}
       aria-label="Остановить"

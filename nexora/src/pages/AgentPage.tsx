@@ -5,7 +5,7 @@ import {
   AlertTriangle, FolderTree, FileText, Terminal, Brain, Flag, MessageSquare,
 } from 'lucide-react';
 import ModelPicker from '../components/chat/ModelPicker';
-import { Logo3D, LogoAvatar } from '../components/logo/NexoraLogo';
+import ClaudeMark, { ClaudeAvatar } from '../components/logo/ClaudeMark';
 import { useChats, useLibrary, useUi } from '../lib/store';
 import { apiGet, apiSend, streamChat } from '../lib/api';
 import { mdToHtml } from '../lib/md';
@@ -462,7 +462,7 @@ export default function AgentPage() {
         <div className="max-w-[880px] mx-auto">
           {!thread || (thread.messages.length === 0 && !busy) ? (
             <div className="relative flex flex-col items-center justify-center text-center min-h-[100%] py-6 nx-fade-in">
-              <Logo3D size={168} />
+              <ClaudeMark size={130} />
               <h2 className="text-[clamp(28px,3.2vw,36px)] leading-[1.12] font-extrabold tracking-tight mt-2">
                 Универсальный <span style={{ color: 'var(--accent)' }}>агент</span>
               </h2>
@@ -482,22 +482,21 @@ export default function AgentPage() {
                   </div>
                 ))}
               </div>
-              <div className="relative flex flex-wrap justify-center gap-3 mt-4 w-full max-w-[820px] px-4">
+              <div className="flex flex-wrap justify-center gap-2.5 mt-5 w-full max-w-[680px] px-2">
                 {[
-                  { t: 'Проверь структуру моего проекта', w: 300 },
-                  { t: 'Создай HTML-страницу в рабочей области', w: 320 },
-                  { t: 'Объясни, что в памяти', w: 230 },
-                ].map((c) => (
+                  'Проверь структуру моего проекта',
+                  'Создай HTML-страницу в рабочей области',
+                  'Объясни, что в памяти',
+                ].map((t) => (
                   <button
-                    key={c.t}
-                    className="nx-chip h-10 px-4 flex-none min-w-0"
-                    style={{ width: `min(${c.w}px, 100%)` }}
+                    key={t}
+                    className="nx-chip h-11 px-4 text-[13.5px]"
                     onClick={() => {
-                      setDraft(c.t);
+                      setDraft(t);
                       inputRef.current?.focus();
                     }}
                   >
-                    <Sparkles size={14} className="text-[var(--accent)]" /> {c.t}
+                    <Sparkles size={14} className="text-[var(--accent)]" /> {t}
                   </button>
                 ))}
               </div>
@@ -514,7 +513,7 @@ export default function AgentPage() {
                       <span className="text-[13px] font-bold">ВЫ</span>
                     </span>
                   ) : (
-                    <LogoAvatar size={34} />
+                    <ClaudeAvatar size={34} />
                   )}
                   <div className={`min-w-0 max-w-[80%] ${m.role === 'user' ? 'items-end' : ''}`}>
                     <div className={`rounded-2xl px-4 py-3 text-[14.5px] leading-relaxed break-words ${m.role === 'user' ? 'nx-bubble-user' : 'nx-bubble-ai'} ${m.error ? 'border-[rgba(239,68,68,0.4)]' : ''}`}>
@@ -543,7 +542,7 @@ export default function AgentPage() {
 
               {busy && (
                 <div className="flex gap-3.5">
-                  <LogoAvatar size={34} />
+                  <ClaudeAvatar size={34} />
                   <div className="nx-bubble-ai rounded-2xl px-4 py-3.5 flex gap-1.5 items-center">
                     <span className="nx-typing-dot" />
                     <span className="nx-typing-dot" />
@@ -594,7 +593,7 @@ export default function AgentPage() {
           }}
         >
           <div className="flex-none self-center">
-            <LogoAvatar size={38} />
+            <ClaudeAvatar size={38} />
           </div>
           <textarea
             ref={inputRef}

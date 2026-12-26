@@ -15,6 +15,7 @@ import { html } from '@codemirror/lang-html';
 import { css } from '@codemirror/lang-css';
 import { markdown } from '@codemirror/lang-markdown';
 import { apiGet, apiSend } from '../lib/api';
+import { openExternal } from '../lib/desktop';
 import { useUi, useChats } from '../lib/store';
 import { mdToHtml } from '../lib/md';
 
@@ -365,7 +366,7 @@ export default function CodeStudioPage() {
         const r = await apiSend<{ port: number }>('/api/live/start', 'POST', { port });
         setLive({ running: true, port: r.port });
         toast(`Live Server запущен на порту ${r.port}`, 'ok');
-        try { window.open(liveUrl(r.port), '_blank', 'noopener'); } catch { /* ignore */ }
+        openExternal(liveUrl(r.port));
       }
     } catch (e: any) {
       toast(e.message, 'error');

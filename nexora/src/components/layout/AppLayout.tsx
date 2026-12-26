@@ -17,6 +17,7 @@ import {
   PanelLeftOpen,
 } from 'lucide-react';
 import TopBarActions from './TopBarActions';
+import ClaudeMark from '../logo/ClaudeMark';
 import ContextMenu from '../ui/ContextMenu';
 import CommandPalette from './CommandPalette';
 import ProfileModal from '../profile/ProfileModal';
@@ -143,8 +144,8 @@ export default function AppLayout() {
       <aside className={`nx-sidebar flex flex-col relative z-30 flex-none ${collapsed ? 'collapsed' : ''}`}>
         {/* Логотип + название + подзаголовок + сворачивание */}
         <div className="group nx-side-head relative px-7 pt-[25px] pb-4 flex items-center gap-2.5">
-          <span className="nx-side-logo flex-none grid place-items-center" style={{ width: 76, height: 52 }}>
-            <img src="/nexora-sidebar-n.png" alt="Nexora" width={76} height={52} className="block" draggable={false} />
+          <span className="nx-side-logo flex-none grid place-items-center" style={{ width: 64, height: 52 }}>
+            <ClaudeMark size={44} label={false} />
           </span>
           <span className="nx-side-label min-w-0 flex-1 leading-none">
             <span className="block text-[20px] leading-[24px] font-extrabold tracking-tight text-white whitespace-nowrap">Nexora AI</span>

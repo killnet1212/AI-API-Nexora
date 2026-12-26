@@ -314,3 +314,31 @@ export const useUi = create<UiState>()((set, get) => ({
   readAll: () =>
     set((s) => ({ notifications: s.notifications.map((n) => ({ ...n, read: true })) })),
 }));
+
+/**
+ * Flush persisted state explicitly — called on pagehide/beforeunload so the
+ * latest state is on localStorage before the Electron renderer dies.
+ * Zustand persist already writes on every state change; this is a final belt
+ * and braces.
+ */
+export function flushPersist() {
+  try {
+    const write = (key: string, state: unknown) => {
+      try {
+        localStorage.setItem(key, JSON.stringify({ state, version: 0 }));
+      } catch {
+        /* localStorage недоступен */
+      }
+    };
+    write('nexora.profile', useProfile.getState());
+    write('nexora.chats', useChats.getState());
+    write('nexora.library', useLibrary.getState());
+    try {
+      localStorage.setItem('nexora:gen', JSON.stringify(useGen.getState().gen));
+    } catch {
+      /* ignore */
+    }
+  } catch {
+    /* ignore */
+  }
+}

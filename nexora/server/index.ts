@@ -638,43 +638,73 @@ interface LiveState {
 }
 let liveState: LiveState | null = null;
 
-app.post('/api/live/start', (req, res) => {
-  const port = Number(req.body?.port || 4173);
-  if (port < 1024 || port > 65535) return res.status(400).json({ error: 'Некорректный порт' });
-  if (liveState) {
-    liveState.server.close();
-    liveState = null;
-  }
-  const srv = express();
-  srv.use((r, s, next) => {
-    s.on('finish', () => {
-      liveState?.logs.unshift({ t: Date.now(), url: r.originalUrl, status: s.statusCode });
-      if (liveState && liveState.logs.length > 200) liveState.logs.length = 200;
+function startLiveServer(port: number): Promise<{ server: http.Server; port: number }> {
+  return new Promise((resolve, reject) => {
+    const srv = express();
+    srv.use((r, s, next) => {
+      s.on('finish', () => {
+        liveState?.logs.unshift({ t: Date.now(), url: r.originalUrl, status: s.statusCode });
+        if (liveState && liveState.logs.length > 200) liveState.logs.length = 200;
+      });
+      next();
     });
-    next();
-  });
-  srv.use(express.static(WORKSPACE, { index: 'index.html', maxAge: 0 }));
-  srv.use((_, s) => {
-    const idx = path.join(WORKSPACE, 'index.html');
-    if (fs.existsSync(idx)) s.sendFile(idx);
-    else
-      s
-        .status(404)
-        .type('text')
-        .send(
-          '404 — в корне workspace нет index.html. Откройте проект по подпапке, например: /AI-Website/index.html',
-        );
-  });
+    srv.use(express.static(WORKSPACE, { index: 'index.html', maxAge: 0 }));
+    srv.use((_, s) => {
+      const idx = path.join(WORKSPACE, 'index.html');
+      if (fs.existsSync(idx)) s.sendFile(idx);
+      else
+        s
+          .status(404)
+          .type('text')
+          .send(
+            '404 — в корне workspace нет index.html. Откройте проект по подпапке, например: /AI-Website/index.html',
+          );
+    });
 
-  const server = http.createServer(srv);
-  server.on('error', (e: any) => {
-    res.status(500).json({ error: `Порт ${port} недоступен: ${e.code || e.message}` });
+    const server = http.createServer(srv);
+    server.once('error', (e: any) => reject(e));
+    server.listen(port, '0.0.0.0', () => resolve({ server, port }));
   });
-  server.listen(port, '0.0.0.0', () => {
-    liveState = { server, port, startedAt: Date.now(), logs: [] };
-    addLog({ ts: Date.now(), action: 'live-start', status: 'ok' });
-    res.json({ ok: true, port });
-  });
+}
+
+app.post('/api/live/start', async (req, res) => {
+  const requested = Number(req.body?.port || 4173);
+  if (requested < 1024 || requested > 65535) return res.status(400).json({ error: 'Некорректный порт' });
+
+  /* Stop any stale instance first (await close — port may still be held briefly). */
+  if (liveState) {
+    const old = liveState;
+    liveState = null;
+    try {
+      await new Promise<void>((resolve) => old.server.close(() => resolve()));
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /* Try the requested port, then the next ones (best-effort auto-pick). */
+  const attempts = [requested, 4173, 4174, 8080, 8081, 5500, 6500];
+  const seen = new Set<number>();
+  let started: { server: http.Server; port: number } | null = null;
+  let lastError: any = null;
+  for (const port of attempts) {
+    if (seen.has(port)) continue;
+    seen.add(port);
+    try {
+      started = await startLiveServer(port);
+      break;
+    } catch (e: any) {
+      lastError = e;
+    }
+  }
+
+  if (!started) {
+    return res.status(500).json({ error: `Live Server недоступен: ${lastError?.message || 'порт занят'}` });
+  }
+
+  liveState = { server: started.server, port: started.port, startedAt: Date.now(), logs: [] };
+  addLog({ ts: Date.now(), action: 'live-start', status: 'ok' });
+  res.json({ ok: true, port: started.port, requested });
 });
 
 app.post('/api/live/stop', (_req, res) => {

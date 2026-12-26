@@ -2,17 +2,18 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Sparkles, Search, ArrowRight, Clock, MoreVertical,
-  Paperclip, LayoutGrid, Settings, Send, Trash2, FolderOpen, FileCode2, Zap,
-  Briefcase, FileText, Rocket, WandSparkles, BarChart3, Puzzle, ShieldCheck, Activity, TrendingUp,
+  Paperclip, LayoutGrid, Settings, Trash2, FolderOpen, FileCode2, Zap,
+  Briefcase, FileText, Rocket, WandSparkles, BarChart3, Puzzle, ShieldCheck, Activity, TrendingUp, X,
 } from 'lucide-react';
 import ModelPicker, { fetchModels } from '../components/chat/ModelPicker';
 import { useChats, useProfile, useUi, useGen } from '../lib/store';
-import { apiGet } from '../lib/api';
+import { apiGet, streamChat } from '../lib/api';
+import { mdToHtml } from '../lib/md';
 import { usePopoverStore, usePop } from '../lib/popover';
 import PopoverPanel from '../components/ui/PopoverPanel';
 import Sparkline, { makeSeries } from '../components/home/Sparkline';
 import ClaudeMark from '../components/logo/ClaudeMark';
-import { SendButton } from '../components/ui/SendButton';
+import { SendButton, StopButton } from '../components/ui/SendButton';
 import { Avatar } from '../components/layout/TopBarActions';
 import type { FileNode } from '../lib/types';
 
@@ -74,7 +75,6 @@ export default function HomePage() {
   const name = useProfile((s) => s.name);
   const defaultModel = useChats((s) => s.defaultModel);
   const setDefaultModel = useChats((s) => s.setDefaultModel);
-  const createThread = useChats((s) => s.createThread);
   const threads = useChats((s) => s.threads);
   const removeThread = useChats((s) => s.removeThread);
   const toast = useUi((s) => s.toast);
@@ -91,6 +91,11 @@ export default function HomePage() {
   const [health, setHealth] = useState<Health | null>(null);
   const [logs, setLogs] = useState<LogRowLite[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const [answer, setAnswer] = useState('');
+  const [answerQuery, setAnswerQuery] = useState('');
+  const [answerError, setAnswerError] = useState<string | null>(null);
+  const [streaming, setStreaming] = useState(false);
   const activePop = usePopoverStore((st) => st.active);
   const closingPop = usePopoverStore((st) => st.closing);
   const menuFor =
@@ -126,16 +131,34 @@ export default function HomePage() {
       .catch(() => {});
   }, []);
 
+  // Home composer sends the prompt inline and renders the AI answer below the feed.
   const send = (text?: string) => {
     const content = (text ?? draft).trim();
-    if (!content) return;
-    const id = createThread(model, content.slice(0, 42));
-    // Hand the prompt to the chat page so it actually sends the message to the AI
-    sessionStorage.setItem('nexora:autosend', JSON.stringify({ threadId: id, content }));
+    if (!content || streaming) return;
+    abortRef.current?.abort();
     setDefaultModel(model);
     setDraft('');
-    nav('/chat');
+    setAnswerQuery(content);
+    setAnswer('');
+    setAnswerError(null);
+    setStreaming(true);
+    const ac = new AbortController();
+    abortRef.current = ac;
+    let acc = '';
+    const systemParts = ['Ты — Nexora AI, полезный ассистент. Отвечай на языке пользователя (русский, если не просят иное).'];
+    if (gen.system.trim()) systemParts.push(gen.system.trim());
+    void streamChat(
+      { model, system: systemParts.join('\n\n'), messages: [{ role: 'user', content }], temperature: gen.temperature, maxTokens: gen.maxTokens },
+      {
+        onDelta: (d) => { acc += d; setAnswer(acc); },
+        onNote: (n) => toast(n, 'info'),
+        onError: (msg) => { setAnswerError(msg); setStreaming(false); },
+        onDone: () => { setStreaming(false); abortRef.current = null; },
+      },
+      ac.signal,
+    );
   };
+
 
   const attachFile = (file?: File) => {
     if (!file) return;
@@ -154,8 +177,20 @@ export default function HomePage() {
   };
 
   const quickTools = [
-    { label: 'Написать код', run: () => send('Напиши код для: ') },
-    { label: 'Объяснить концепт', run: () => nav('/chat') },
+    {
+      label: 'Написать код',
+      run: () => {
+        setDraft('Напиши код для: ');
+        setTimeout(() => (document.querySelector('.nx-composer input') as HTMLInputElement | null)?.focus(), 40);
+      },
+    },
+    {
+      label: 'Объяснить концепт',
+      run: () => {
+        setDraft('Объясни мне сложную концепцию простыми словами: ');
+        setTimeout(() => (document.querySelector('.nx-composer input') as HTMLInputElement | null)?.focus(), 40);
+      },
+    },
     { label: 'Обработать файл', run: () => fileRef.current?.click() },
     { label: 'Доступ к инструментам', run: () => nav('/tools') },
   ];
@@ -458,6 +493,47 @@ export default function HomePage() {
           </div>
         </div>
 
+        {/* ---------- inline AI answer ---------- */}
+        {(answer || streaming || answerError) && (
+          <div className="mt-1 mb-4">
+            <div className="nx-card overflow-hidden" style={{ maxHeight: '46vh', display: 'flex', flexDirection: 'column' }}>
+              <div className="flex items-center gap-2 px-4 h-11 border-b border-[var(--color-line)] flex-none">
+                <Sparkles size={15} className="text-[var(--accent)] flex-none" />
+                <span className="text-[12px] font-semibold whitespace-nowrap">Ответ ИИ</span>
+                <span className="text-[11px] text-[var(--color-ink-3)] truncate max-w-[420px]">{answerQuery}</span>
+                {streaming ? (
+                  <span className="ml-auto flex items-center gap-2 text-[11px] text-[var(--color-ink-3)] whitespace-nowrap">
+                    <span className="nx-typing-dot" /> пишу ответ…
+                  </span>
+                ) : (
+                  <button
+                    className="ml-auto nx-icon-btn"
+                    style={{ width: 28, height: 28 }}
+                    title="Скрыть ответ"
+                    onClick={() => { abortRef.current?.abort(); setAnswer(''); setAnswerQuery(''); setAnswerError(null); setStreaming(false); }}
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+              <div className="overflow-y-auto px-4 py-3.5 text-[14px]">
+                {answerError && (
+                  <div className="text-[13px] text-[#fca5a5]">{answerError}</div>
+                )}
+                {(answer || streaming) && !answerError && (
+                  <div
+                    className="nx-md leading-relaxed"
+                    dangerouslySetInnerHTML={{ __html: mdToHtml(answer) }}
+                  />
+                )}
+                {streaming && !answer && !answerError && (
+                  <div className="text-[13.5px] text-[var(--color-ink-3)]">ИИ думает…</div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* ---------- global composer ---------- */}
         <div
           className="nx-card nx-composer flex items-center gap-2 pl-3.5 pr-3 pt-[11px] pb-[9px] mt-[8px] ml-[-6px] sticky bottom-0"
@@ -476,7 +552,7 @@ export default function HomePage() {
             placeholder="Напиши свой запрос..."
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && send()}
+            onKeyDown={(e) => e.key === 'Enter' && !streaming && send()}
           />
           <input ref={fileRef} type="file" className="hidden" onChange={(e) => attachFile(e.target.files?.[0])} />
           <button className="nx-icon-btn" title="Прикрепить файл" onClick={() => fileRef.current?.click()}>
@@ -572,7 +648,11 @@ export default function HomePage() {
           )}
           <div className="w-px h-10 bg-[rgba(255,255,255,0.35)] mx-1.5" />
           <ModelPicker value={model} onChange={(m) => { setModel(m); setDefaultModel(m); }} align="top" />
-          <SendButton onClick={() => send()} disabled={!draft.trim()} title="Отправить" />
+          {streaming ? (
+            <StopButton onClick={() => { abortRef.current?.abort(); setStreaming(false); }} />
+          ) : (
+            <SendButton onClick={() => send()} disabled={!draft.trim()} title="Отправить" />
+          )}
         </div>
       </div>
     </>

@@ -1,5 +1,5 @@
 /* Nexora AI — desktop entry (Electron) */
-const { app, BrowserWindow, shell } = require('electron');
+const { app, BrowserWindow, shell, ipcMain } = require('electron');
 const net = require('node:net');
 const { fork } = require('node:child_process');
 const path = require('node:path');
@@ -15,6 +15,7 @@ if (!gotLock) {
 } else {
   let child = null;
   let win = null;
+  let quitGuard = false;
 
   function freePort() {
     return new Promise((resolve, reject) => {
@@ -83,6 +84,7 @@ if (!gotLock) {
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: true,
+        preload: path.join(__dirname, 'preload.cjs'),
       },
     });
 
@@ -102,6 +104,11 @@ if (!gotLock) {
 
     await win.loadURL(`http://127.0.0.1:${port}/`);
   }
+
+  ipcMain.on('nx:open-external', (_e, url) => {
+    const u = String(url || '');
+    if (/^https?:\/\//i.test(u)) shell.openExternal(u);
+  });
 
   app.whenReady().then(async () => {
     try {
@@ -125,7 +132,14 @@ if (!gotLock) {
     if (process.platform !== 'darwin') app.quit();
   });
 
-  app.on('before-quit', () => {
-    if (child && !child.killed) child.kill();
+  app.on('before-quit', (event) => {
+    if (quitGuard) return;
+    quitGuard = true;
+    event.preventDefault();
+    // Give the renderer a short grace period to flush localStorage.
+    setTimeout(() => {
+      if (child && !child.killed) child.kill();
+      app.quit();
+    }, 400);
   });
 }

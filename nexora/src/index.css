@@ -202,6 +202,9 @@ a {
   width: 26px;
   height: 26px;
 }
+.nx-sidebar.collapsed .nx-side-logo > div {
+  transform: scale(0.6);
+}
 .nx-sidebar.collapsed .nx-side-toggle {
   width: 26px !important;
   height: 26px !important;
