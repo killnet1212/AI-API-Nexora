@@ -17,13 +17,14 @@ import {
   PanelLeftOpen,
 } from 'lucide-react';
 import TopBarActions from './TopBarActions';
+import ClaudeMark from '../logo/ClaudeMark';
 import ContextMenu from '../ui/ContextMenu';
 import CommandPalette from './CommandPalette';
 import ProfileModal from '../profile/ProfileModal';
 import Toasts from '../ui/Toasts';
 import PinLock from '../security/PinLock';
 import PopoverPanel from '../ui/PopoverPanel';
-import { useUi } from '../../lib/store';
+import { useUi, useProfile } from '../../lib/store';
 import { usePopoverGlobal, usePop } from '../../lib/popover';
 import { apiGet } from '../../lib/api';
 
@@ -52,6 +53,7 @@ export default function AppLayout() {
   const isHome = pathname === '/';
   const isChat = pathname === '/chat';
   const setPaletteOpen = useUi((s) => s.setPaletteOpen);
+  const bg = useProfile((s) => s.bg);
   const notify = useUi((s) => s.notify);
   const motion = useUi((s) => s.motion);
   const [health, setHealth] = useState<Health | null>(null);
@@ -115,7 +117,11 @@ export default function AppLayout() {
   };
 
   return (
-    <div className="h-full flex relative">
+    <div className="h-full flex relative overflow-hidden">
+      {bg && (
+        <div className="nx-custom-bg" aria-hidden style={{ backgroundImage: `url(${bg})` }} />
+      )}
+      {!bg && (
       <div className="nx-ambient" aria-hidden>
         <svg preserveAspectRatio="none" viewBox="0 0 1600 900">
           <defs>
@@ -131,14 +137,15 @@ export default function AppLayout() {
           <path className="nx-streak nx-streak-a" d="M1750 120 C 1420 40, 1180 300, 800 180 S 220 20, -80 160" opacity="0.5" />
         </svg>
       </div>
-      <div className="nx-noise" aria-hidden />
+      )}
+      {!bg && <div className="nx-noise" aria-hidden />}
 
       {/* ---------------- Sidebar ---------------- */}
       <aside className={`nx-sidebar flex flex-col relative z-30 flex-none ${collapsed ? 'collapsed' : ''}`}>
         {/* Логотип + название + подзаголовок + сворачивание */}
         <div className="group nx-side-head relative px-7 pt-[25px] pb-4 flex items-center gap-2.5">
-          <span className="nx-side-logo flex-none grid place-items-center" style={{ width: 76, height: 52 }}>
-            <img src="/nexora-sidebar-n.png" alt="Nexora" width={76} height={52} className="block" draggable={false} />
+          <span className="nx-side-logo flex-none grid place-items-center" style={{ width: 64, height: 52 }}>
+            <ClaudeMark size={44} label={false} />
           </span>
           <span className="nx-side-label min-w-0 flex-1 leading-none">
             <span className="block text-[20px] leading-[24px] font-extrabold tracking-tight text-white whitespace-nowrap">Nexora AI</span>
@@ -172,7 +179,7 @@ export default function AppLayout() {
 
         {/* Статус системы */}
         <div
-          className={`nx-side-status relative pl-4 pr-3 pt-5 ${isHome ? 'pb-[30px]' : isChat ? 'pb-[70px]' : 'pb-20'}`}
+          className={`nx-side-status relative pl-4 pr-3 pt-5 ${isHome ? 'pb-[10px]' : isChat ? 'pb-[46px]' : 'pb-[52px]'}`}
           data-pop="side-status"
         >
           {statusPop.isOpen && (

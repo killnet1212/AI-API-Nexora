@@ -95,7 +95,7 @@ export default function ModelPicker({
         aria-expanded={pop.isOpen}
         onClick={(e) => pop.toggle(e.currentTarget)}
         className={`flex items-center gap-2 rounded-xl border border-[var(--color-line)] bg-[rgba(255,255,255,0.04)] hover:bg-[rgba(255,255,255,0.08)] transition-colors ${
-          compact ? 'h-[58px] px-4 text-[20px]' : 'h-12 px-4 text-[18px]'
+          'h-[58px] px-4 text-[17px]'
         }`}
         title="Выбор модели"
       >

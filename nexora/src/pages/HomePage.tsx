@@ -2,16 +2,18 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Sparkles, Search, ArrowRight, Clock, MoreVertical,
-  Paperclip, LayoutGrid, Settings, Send, Trash2, FolderOpen, FileCode2, Zap,
-  Briefcase, FileText, Rocket, WandSparkles, BarChart3, Puzzle, ShieldCheck, Activity, TrendingUp,
+  Paperclip, LayoutGrid, Settings, Trash2, FolderOpen, FileCode2, Zap,
+  Briefcase, FileText, Rocket, WandSparkles, BarChart3, Puzzle, ShieldCheck, Activity, TrendingUp, X,
 } from 'lucide-react';
 import ModelPicker, { fetchModels } from '../components/chat/ModelPicker';
 import { useChats, useProfile, useUi, useGen } from '../lib/store';
-import { apiGet } from '../lib/api';
+import { apiGet, streamChat } from '../lib/api';
+import { mdToHtml } from '../lib/md';
 import { usePopoverStore, usePop } from '../lib/popover';
 import PopoverPanel from '../components/ui/PopoverPanel';
 import Sparkline, { makeSeries } from '../components/home/Sparkline';
-import CatSleeping from '../components/home/CatSleeping';
+import ClaudeMark from '../components/logo/ClaudeMark';
+import { SendButton, StopButton } from '../components/ui/SendButton';
 import { Avatar } from '../components/layout/TopBarActions';
 import type { FileNode } from '../lib/types';
 
@@ -73,8 +75,6 @@ export default function HomePage() {
   const name = useProfile((s) => s.name);
   const defaultModel = useChats((s) => s.defaultModel);
   const setDefaultModel = useChats((s) => s.setDefaultModel);
-  const createThread = useChats((s) => s.createThread);
-  const addMessage = useChats((s) => s.addMessage);
   const threads = useChats((s) => s.threads);
   const removeThread = useChats((s) => s.removeThread);
   const toast = useUi((s) => s.toast);
@@ -91,6 +91,11 @@ export default function HomePage() {
   const [health, setHealth] = useState<Health | null>(null);
   const [logs, setLogs] = useState<LogRowLite[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const [answer, setAnswer] = useState('');
+  const [answerQuery, setAnswerQuery] = useState('');
+  const [answerError, setAnswerError] = useState<string | null>(null);
+  const [streaming, setStreaming] = useState(false);
   const activePop = usePopoverStore((st) => st.active);
   const closingPop = usePopoverStore((st) => st.closing);
   const menuFor =
@@ -126,20 +131,34 @@ export default function HomePage() {
       .catch(() => {});
   }, []);
 
+  // Home composer sends the prompt inline and renders the AI answer below the feed.
   const send = (text?: string) => {
     const content = (text ?? draft).trim();
-    if (!content) return;
-    const id = createThread(model, content.slice(0, 42));
-    addMessage(id, {
-      id: Math.random().toString(36).slice(2),
-      role: 'user',
-      content,
-      ts: Date.now(),
-    });
+    if (!content || streaming) return;
+    abortRef.current?.abort();
     setDefaultModel(model);
     setDraft('');
-    nav('/chat');
+    setAnswerQuery(content);
+    setAnswer('');
+    setAnswerError(null);
+    setStreaming(true);
+    const ac = new AbortController();
+    abortRef.current = ac;
+    let acc = '';
+    const systemParts = ['Ты — Nexora AI, полезный ассистент. Отвечай на языке пользователя (русский, если не просят иное).'];
+    if (gen.system.trim()) systemParts.push(gen.system.trim());
+    void streamChat(
+      { model, system: systemParts.join('\n\n'), messages: [{ role: 'user', content }], temperature: gen.temperature, maxTokens: gen.maxTokens },
+      {
+        onDelta: (d) => { acc += d; setAnswer(acc); },
+        onNote: (n) => toast(n, 'info'),
+        onError: (msg) => { setAnswerError(msg); setStreaming(false); },
+        onDone: () => { setStreaming(false); abortRef.current = null; },
+      },
+      ac.signal,
+    );
   };
+
 
   const attachFile = (file?: File) => {
     if (!file) return;
@@ -158,8 +177,20 @@ export default function HomePage() {
   };
 
   const quickTools = [
-    { label: 'Написать код', run: () => send('Напиши код для: ') },
-    { label: 'Объяснить концепт', run: () => nav('/chat') },
+    {
+      label: 'Написать код',
+      run: () => {
+        setDraft('Напиши код для: ');
+        setTimeout(() => (document.querySelector('.nx-composer input') as HTMLInputElement | null)?.focus(), 40);
+      },
+    },
+    {
+      label: 'Объяснить концепт',
+      run: () => {
+        setDraft('Объясни мне сложную концепцию простыми словами: ');
+        setTimeout(() => (document.querySelector('.nx-composer input') as HTMLInputElement | null)?.focus(), 40);
+      },
+    },
     { label: 'Обработать файл', run: () => fileRef.current?.click() },
     { label: 'Доступ к инструментам', run: () => nav('/tools') },
   ];
@@ -248,12 +279,8 @@ export default function HomePage() {
       {/* ---------- content ---------- */}
       <div className="flex-1 overflow-y-auto pl-[46px] pr-[30px] pb-6">
         {/* hero */}
-        <div className="relative flex items-center gap-8 pt-2 pb-[26px]">
-          <div
-            className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 rounded-full"
-            style={{ width: 340, height: 190, background: 'radial-gradient(closest-side, rgba(139,92,246,0.22), transparent 72%)', filter: 'blur(22px)' }}
-          />
-          <div className="min-w-0 relative">
+        <div className="relative flex items-center gap-6 pt-1 pb-[18px]">
+          <div className="min-w-0 relative max-w-[62%]">
             <div
               className="inline-flex items-center gap-2.5 h-9 px-4 rounded-full text-[13.5px] font-semibold mb-5"
               style={{
@@ -264,7 +291,7 @@ export default function HomePage() {
             >
               <Sparkles size={14} style={{ color: 'var(--accent)' }} /> Добро пожаловать!
             </div>
-            <h1 className="text-[56px] leading-[1.05] font-extrabold tracking-[-0.025em]">
+            <h1 className="text-[44px] leading-[1.05] font-extrabold tracking-[-0.025em]">
               Привет,{' '}
               <span
                 style={{
@@ -277,14 +304,13 @@ export default function HomePage() {
                 {name}!
               </span>
             </h1>
-            <p className="text-[17px] text-[var(--color-ink-2)] mt-3">Ваш личный помощник для работы с ИИ</p>
+            <p className="text-[15.5px] text-[var(--color-ink-2)] mt-2">Ваш личный помощник для работы с ИИ</p>
           </div>
-
-          {/* hero right side intentionally clean — the cat lives on the Stability tile */}
+          <ClaudeMark size={148} className="ml-auto" />
         </div>
 
         {/* ---------- stats ---------- */}
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-[18px] mb-[26px]">
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-[14px] mb-[16px]">
           <div className="nx-stat">
             <div className="flex items-center gap-3">
               <span className="nx-stat-icon" style={{ background: 'rgba(167,139,250,0.13)', color: PURPLE }}>
@@ -330,33 +356,32 @@ export default function HomePage() {
             <Sparkline data={makeSeries(5, 14, 18, 45)} stroke={PURPLE} className="nx-sparkline" />
           </div>
 
-          <div className="nx-stat nx-stat-cat">
+          <div className="nx-stat">
             <div className="flex items-center gap-3">
               <span className="nx-stat-icon" style={{ background: 'rgba(255,179,71,0.13)', color: ORANGE }}>
                 <ShieldCheck size={19} />
               </span>
               <span className="nx-stat-label">Стабильность</span>
             </div>
-            <div className="flex items-end justify-between gap-2 mt-3">
+            <div className="flex items-end gap-2 mt-3">
               <span className="nx-stat-value">{today.stability.toFixed(1)}%</span>
               {today.stability >= 99 && <span className="mb-1.5 w-2.5 h-2.5 rounded-full" style={{ background: 'var(--color-ok)', boxShadow: '0 0 8px rgba(34,197,94,0.9)' }} />}
             </div>
-            <div className="text-[11.5px] text-[var(--color-ink-3)] mt-1.5 max-w-[62%] leading-snug">успешных ответов</div>
-            <CatSleeping size={128} withBubble className="nx-stability-cat" />
+            <div className="text-[11.5px] text-[var(--color-ink-3)] mt-1.5">успешных ответов</div>
           </div>
         </div>
 
         {/* ---------- quick actions + recent ---------- */}
         <div className="grid grid-cols-1 xl:grid-cols-[698fr_560fr] gap-[24px] mb-6">
           {/* quick actions */}
-          <div className="nx-card p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2.5 font-bold text-[19px]">
+          <div className="nx-card p-5">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2.5 font-bold text-[18px]">
                 <Zap size={20} className="text-[var(--accent)]" fill="currentColor" /> Быстрые действия
               </div>
               <span className="text-[12px] text-[var(--color-ink-3)]">6 инструментов</span>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-3 gap-2.5">
               {quickActions.map((a) => (
                 <button
                   key={a.id}
@@ -378,7 +403,7 @@ export default function HomePage() {
                 </button>
               ))}
             </div>
-            <div className="mt-5 flex items-center gap-2.5 text-[13px] text-[var(--color-ink-3)]">
+            <div className="mt-4 flex items-center gap-2.5 text-[12.5px] text-[var(--color-ink-3)]">
               <Activity size={15} className="text-[var(--color-ink-3)]" />
               Личный помощник для работы с ИИ — нажмите «AI Чат», чтобы начать.
             </div>
@@ -468,6 +493,47 @@ export default function HomePage() {
           </div>
         </div>
 
+        {/* ---------- inline AI answer ---------- */}
+        {(answer || streaming || answerError) && (
+          <div className="mt-1 mb-4">
+            <div className="nx-card overflow-hidden" style={{ maxHeight: '46vh', display: 'flex', flexDirection: 'column' }}>
+              <div className="flex items-center gap-2 px-4 h-11 border-b border-[var(--color-line)] flex-none">
+                <Sparkles size={15} className="text-[var(--accent)] flex-none" />
+                <span className="text-[12px] font-semibold whitespace-nowrap">Ответ ИИ</span>
+                <span className="text-[11px] text-[var(--color-ink-3)] truncate max-w-[420px]">{answerQuery}</span>
+                {streaming ? (
+                  <span className="ml-auto flex items-center gap-2 text-[11px] text-[var(--color-ink-3)] whitespace-nowrap">
+                    <span className="nx-typing-dot" /> пишу ответ…
+                  </span>
+                ) : (
+                  <button
+                    className="ml-auto nx-icon-btn"
+                    style={{ width: 28, height: 28 }}
+                    title="Скрыть ответ"
+                    onClick={() => { abortRef.current?.abort(); setAnswer(''); setAnswerQuery(''); setAnswerError(null); setStreaming(false); }}
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+              <div className="overflow-y-auto px-4 py-3.5 text-[14px]">
+                {answerError && (
+                  <div className="text-[13px] text-[#fca5a5]">{answerError}</div>
+                )}
+                {(answer || streaming) && !answerError && (
+                  <div
+                    className="nx-md leading-relaxed"
+                    dangerouslySetInnerHTML={{ __html: mdToHtml(answer) }}
+                  />
+                )}
+                {streaming && !answer && !answerError && (
+                  <div className="text-[13.5px] text-[var(--color-ink-3)]">ИИ думает…</div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* ---------- global composer ---------- */}
         <div
           className="nx-card nx-composer flex items-center gap-2 pl-3.5 pr-3 pt-[11px] pb-[9px] mt-[8px] ml-[-6px] sticky bottom-0"
@@ -486,7 +552,7 @@ export default function HomePage() {
             placeholder="Напиши свой запрос..."
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && send()}
+            onKeyDown={(e) => e.key === 'Enter' && !streaming && send()}
           />
           <input ref={fileRef} type="file" className="hidden" onChange={(e) => attachFile(e.target.files?.[0])} />
           <button className="nx-icon-btn" title="Прикрепить файл" onClick={() => fileRef.current?.click()}>
@@ -581,19 +647,12 @@ export default function HomePage() {
             </PopoverPanel>
           )}
           <div className="w-px h-10 bg-[rgba(255,255,255,0.35)] mx-1.5" />
-          <ModelPicker value={model} onChange={(m) => { setModel(m); setDefaultModel(m); }} align="bottom" />
-          <button
-            className="w-[64px] h-[60px] rounded-[20px] grid place-items-center transition-transform hover:scale-105 active:scale-95 flex-none"
-            style={{
-              background: 'linear-gradient(135deg, #ff9a2e, #ff7a00)',
-              color: '#fff',
-              boxShadow: '0 10px 26px -10px rgba(255,122,26,0.85)',
-            }}
-            onClick={() => send()}
-            aria-label="Отправить"
-          >
-            <Send size={20} />
-          </button>
+          <ModelPicker value={model} onChange={(m) => { setModel(m); setDefaultModel(m); }} align="top" />
+          {streaming ? (
+            <StopButton onClick={() => { abortRef.current?.abort(); setStreaming(false); }} />
+          ) : (
+            <SendButton onClick={() => send()} disabled={!draft.trim()} title="Отправить" />
+          )}
         </div>
       </div>
     </>

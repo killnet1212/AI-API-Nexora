@@ -45,14 +45,25 @@ jobs:
         working-directory: nexora
         run: npx @electron/packager desktop-app NexoraAI --overwrite --win --arch=x64 --out=release --prune=true --asar=false
 
-      - name: Build NSIS installer (.exe, best-effort)
+      - name: Build NSIS installer (.exe)
         working-directory: nexora
         shell: pwsh
         continue-on-error: true
         run: |
           choco install nsis -y --no-progress
-          cd installer
-          makensis setup.nsi
+          $m = Get-Command makensis -ErrorAction SilentlyContinue
+          if (-not $m) {
+            foreach ($cand in @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "${env:ProgramFiles}\NSIS\makensis.exe", "${env:ChocolateyInstall}\bin\makensis.exe")) {
+              if (Test-Path $cand) { $m = $cand; break }
+            }
+          }
+          $mPath = if ($m -is [string]) { $m } elseif ($m) { $m.Source } else { $null }
+          if (-not $mPath) { Write-Host '::error::makensis not found on PATH'; exit 1 }
+          Push-Location installer
+          & $mPath setup.nsi
+          $code = $LASTEXITCODE
+          Pop-Location
+          exit $code
 
       - name: Build portable edition (zip)
         working-directory: nexora

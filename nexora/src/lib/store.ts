@@ -10,11 +10,13 @@ interface ProfileState {
   accent: string;
   accent2: string;
   compact: boolean;
+  bg: string | null;
   setName: (v: string) => void;
   setNickname: (v: string) => void;
   setAvatar: (v: string | null) => void;
   setAccent: (a: string, a2: string) => void;
   setCompact: (v: boolean) => void;
+  setBg: (v: string | null) => void;
 }
 
 export const useProfile = create<ProfileState>()(
@@ -26,6 +28,7 @@ export const useProfile = create<ProfileState>()(
       accent: '#ff8a1e',
       accent2: '#ff6a00',
       compact: false,
+      bg: null,
       setName: (name) => set({ name }),
       setNickname: (nickname) => set({ nickname }),
       setAvatar: (avatar) => set({ avatar }),
@@ -35,6 +38,7 @@ export const useProfile = create<ProfileState>()(
         set({ accent, accent2 });
       },
       setCompact: (compact) => set({ compact }),
+      setBg: (bg) => set({ bg }),
     }),
     { name: 'nexora.profile' },
   ),
@@ -216,17 +220,8 @@ interface UiState {
 }
 
 function initialMotion(): boolean {
-  try {
-    const saved = localStorage.getItem('nexora:motion');
-    if (saved !== null) return saved === '1';
-  } catch {
-    /* localStorage недоступен */
-  }
-  try {
-    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch {
-    return true;
-  }
+  // Motion is globally disabled (requested) — orbit rings in the heroes keep rotating.
+  return false;
 }
 
 /* ---------- Настройки генерации (общие для чата и главной, сохраняются) ---------- */
@@ -319,3 +314,31 @@ export const useUi = create<UiState>()((set, get) => ({
   readAll: () =>
     set((s) => ({ notifications: s.notifications.map((n) => ({ ...n, read: true })) })),
 }));
+
+/**
+ * Flush persisted state explicitly — called on pagehide/beforeunload so the
+ * latest state is on localStorage before the Electron renderer dies.
+ * Zustand persist already writes on every state change; this is a final belt
+ * and braces.
+ */
+export function flushPersist() {
+  try {
+    const write = (key: string, state: unknown) => {
+      try {
+        localStorage.setItem(key, JSON.stringify({ state, version: 0 }));
+      } catch {
+        /* localStorage недоступен */
+      }
+    };
+    write('nexora.profile', useProfile.getState());
+    write('nexora.chats', useChats.getState());
+    write('nexora.library', useLibrary.getState());
+    try {
+      localStorage.setItem('nexora:gen', JSON.stringify(useGen.getState().gen));
+    } catch {
+      /* ignore */
+    }
+  } catch {
+    /* ignore */
+  }
+}

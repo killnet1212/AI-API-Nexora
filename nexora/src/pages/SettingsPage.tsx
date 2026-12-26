@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Settings,
-  Sparkles,
   User,
   PlugZap,
   ShieldCheck,
@@ -26,8 +25,6 @@ interface Health {
 
 /** Настройки — глобальные параметры интерфейса и быстрый доступ к разделам. */
 export default function SettingsPage() {
-  const motion = useUi((s) => s.motion);
-  const setMotion = useUi((s) => s.setMotion);
   const setProfileOpen = useUi((s) => s.setProfileOpen);
   const name = useProfile((s) => s.name);
   const [health, setHealth] = useState<Health | null>(null);
@@ -55,30 +52,6 @@ export default function SettingsPage() {
             </p>
           </div>
         </div>
-
-        {/* Интерфейс */}
-        <Section
-          title="Интерфейс"
-          icon={<Sparkles size={16} />}
-          sub="Внешний вид и анимации Nexora AI"
-        >
-          <div className="flex items-center gap-4">
-            <div className="flex-1">
-              <div className="text-[13.5px] font-medium">Анимации интерфейса</div>
-              <div className="text-[12.5px] text-[var(--color-ink-3)] mt-0.5">
-                Плавные появления и закрытия панелей, переходы и наведение. При первом запуске
-                учитывается системная настройка «уменьшить движение» (Windows).
-              </div>
-            </div>
-            <button
-              className={`nx-switch ${motion ? 'on' : ''}`}
-              role="switch"
-              aria-checked={motion}
-              aria-label="Анимации интерфейса"
-              onClick={() => setMotion(!motion)}
-            />
-          </div>
-        </Section>
 
         {/* Профиль */}
         <Section title="Профиль" icon={<User size={16} />} sub="Имя и аватар в Nexora AI">

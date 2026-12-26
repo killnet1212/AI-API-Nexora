@@ -638,43 +638,73 @@ interface LiveState {
 }
 let liveState: LiveState | null = null;
 
-app.post('/api/live/start', (req, res) => {
-  const port = Number(req.body?.port || 4173);
-  if (port < 1024 || port > 65535) return res.status(400).json({ error: 'Некорректный порт' });
-  if (liveState) {
-    liveState.server.close();
-    liveState = null;
-  }
-  const srv = express();
-  srv.use((r, s, next) => {
-    s.on('finish', () => {
-      liveState?.logs.unshift({ t: Date.now(), url: r.originalUrl, status: s.statusCode });
-      if (liveState && liveState.logs.length > 200) liveState.logs.length = 200;
+function startLiveServer(port: number): Promise<{ server: http.Server; port: number }> {
+  return new Promise((resolve, reject) => {
+    const srv = express();
+    srv.use((r, s, next) => {
+      s.on('finish', () => {
+        liveState?.logs.unshift({ t: Date.now(), url: r.originalUrl, status: s.statusCode });
+        if (liveState && liveState.logs.length > 200) liveState.logs.length = 200;
+      });
+      next();
     });
-    next();
-  });
-  srv.use(express.static(WORKSPACE, { index: 'index.html', maxAge: 0 }));
-  srv.use((_, s) => {
-    const idx = path.join(WORKSPACE, 'index.html');
-    if (fs.existsSync(idx)) s.sendFile(idx);
-    else
-      s
-        .status(404)
-        .type('text')
-        .send(
-          '404 — в корне workspace нет index.html. Откройте проект по подпапке, например: /AI-Website/index.html',
-        );
-  });
+    srv.use(express.static(WORKSPACE, { index: 'index.html', maxAge: 0 }));
+    srv.use((_, s) => {
+      const idx = path.join(WORKSPACE, 'index.html');
+      if (fs.existsSync(idx)) s.sendFile(idx);
+      else
+        s
+          .status(404)
+          .type('text')
+          .send(
+            '404 — в корне workspace нет index.html. Откройте проект по подпапке, например: /AI-Website/index.html',
+          );
+    });
 
-  const server = http.createServer(srv);
-  server.on('error', (e: any) => {
-    res.status(500).json({ error: `Порт ${port} недоступен: ${e.code || e.message}` });
+    const server = http.createServer(srv);
+    server.once('error', (e: any) => reject(e));
+    server.listen(port, '0.0.0.0', () => resolve({ server, port }));
   });
-  server.listen(port, '0.0.0.0', () => {
-    liveState = { server, port, startedAt: Date.now(), logs: [] };
-    addLog({ ts: Date.now(), action: 'live-start', status: 'ok' });
-    res.json({ ok: true, port });
-  });
+}
+
+app.post('/api/live/start', async (req, res) => {
+  const requested = Number(req.body?.port || 4173);
+  if (requested < 1024 || requested > 65535) return res.status(400).json({ error: 'Некорректный порт' });
+
+  /* Stop any stale instance first (await close — port may still be held briefly). */
+  if (liveState) {
+    const old = liveState;
+    liveState = null;
+    try {
+      await new Promise<void>((resolve) => old.server.close(() => resolve()));
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /* Try the requested port, then the next ones (best-effort auto-pick). */
+  const attempts = [requested, 4173, 4174, 8080, 8081, 5500, 6500];
+  const seen = new Set<number>();
+  let started: { server: http.Server; port: number } | null = null;
+  let lastError: any = null;
+  for (const port of attempts) {
+    if (seen.has(port)) continue;
+    seen.add(port);
+    try {
+      started = await startLiveServer(port);
+      break;
+    } catch (e: any) {
+      lastError = e;
+    }
+  }
+
+  if (!started) {
+    return res.status(500).json({ error: `Live Server недоступен: ${lastError?.message || 'порт занят'}` });
+  }
+
+  liveState = { server: started.server, port: started.port, startedAt: Date.now(), logs: [] };
+  addLog({ ts: Date.now(), action: 'live-start', status: 'ok' });
+  res.json({ ok: true, port: started.port, requested });
 });
 
 app.post('/api/live/stop', (_req, res) => {
@@ -722,6 +752,26 @@ async function fetchFeed(feed: { url: string; source: string }): Promise<any[]> 
     const link = (block.match(/<link[^>]*>([\s\S]*?)<\/link>/i)?.[1] || '').replace(/^\s*<!\[CDATA\[|\]\]>\s*$/g, '').trim();
     const descRaw = block.match(/<description[^>]*>([\s\S]*?)<\/description>/i)?.[1] || '';
     const pub = block.match(/<pubDate[^>]*>([\s\S]*?)<\/pubDate>/i)?.[1] || '';
+    /* Extract a thumbnail: media:content/enclosure URL, then first image inside description */
+    const media =
+      block.match(/<media:content[^>]*\surl="([^"]+)"/i)?.[1] ||
+      block.match(/<media\:content[^>]*\surl="([^"]+)"/i)?.[1] ||
+      block.match(/<media:thumbnail[^>]*\surl="([^"]+)"/i)?.[1] ||
+      block.match(/<media\:thumbnail[^>]*\surl="([^"]+)"/i)?.[1] ||
+      block.match(/<enclosure[^>]*\surl="([^"]+)"[^>]*>/i)?.[1] ||
+      block.match(/<itunes:image[^>]*\shref="([^"]+)"/i)?.[1] ||
+      '';
+    const descRawClean = descRaw.replace(/<!\[CDATA\[|\]\]>/g, '');
+    const desc = descRawClean.replace(/<[^>]+>/g, ' ');
+    // feeds often HTML-encode the description — decode once so <img> matches
+    const descDecoded = descRawClean
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#0?39;|&apos;/gi, "'");
+    const htmlImg = (descDecoded.match(/<img[^>]+(?:src|data-src|data-type)=["']([^"']+)["']/i) || [])[1] || '';
+    const imgHit = (desc.match(/https?:\/\/[^\s"'<>)]+\.(?:jpg|jpeg|png|webp|gif|avif)(?:\?[^\s"'<>)]*)?/i) || [])[0] || '';
+    const image = (media || htmlImg || imgHit).trim();
     if (!title || !link) continue;
     items.push({
       title: stripTags(title).slice(0, 160),
@@ -729,6 +779,7 @@ async function fetchFeed(feed: { url: string; source: string }): Promise<any[]> 
       source: feed.source,
       ts: pub ? Date.parse(pub) || Date.now() : Date.now(),
       summary: stripTags(descRaw).slice(0, 220),
+      image: image || undefined,
     });
   }
   return items;
@@ -750,6 +801,65 @@ app.get('/api/news', async (_req, res) => {
   const top = items.slice(0, 30);
   if (top.length) writeJson('news-cache.json', { ts: Date.now(), items: top, errors });
   res.json({ items: top, cached: false, errors });
+});
+
+/* ================= news image proxy ================= */
+// Browser <img src> requests from third-party hosts get blocked by hotlink
+// protection / referer checks — proxy the bytes through the backend instead.
+const newsImageCache = new Map<string, { buf: Buffer; type: string; ts: number }>();
+const NEWS_IMG_MAX = 6 * 1024 * 1024;
+
+function isSafeImageUrl(raw: string): boolean {
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+    const host = u.hostname.toLowerCase();
+    if (host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0') return false;
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return false; // block private IP literals
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+app.get('/api/news/image', async (req, res) => {
+  const u = typeof req.query.u === 'string' ? req.query.u : '';
+  if (!isSafeImageUrl(u)) return res.status(400).end();
+  const hit = newsImageCache.get(u);
+  if (hit && Date.now() - hit.ts < 24 * 3600_000) {
+    res.setHeader('Content-Type', hit.type);
+    res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
+    return res.send(hit.buf);
+  }
+  try {
+    const r = await fetch(u, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) NexoraNews/1.0',
+        'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9',
+      },
+      signal: AbortSignal.timeout(8000),
+      redirect: 'follow',
+    });
+    if (!r.ok) return res.status(404).end();
+    const type = (r.headers.get('content-type') || '').split(';')[0].toLowerCase();
+    if (!type.startsWith('image/')) return res.status(404).end();
+    const len = Number(r.headers.get('content-length') || 0);
+    if (len && len > NEWS_IMG_MAX) return res.status(404).end();
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (!buf.length || buf.length > NEWS_IMG_MAX) return res.status(404).end();
+    newsImageCache.set(u, { buf, type, ts: Date.now() });
+    if (newsImageCache.size > 300) {
+      // evict oldest
+      const oldest = [...newsImageCache.entries()].sort((a, b) => a[1].ts - b[1].ts)[0];
+      if (oldest) newsImageCache.delete(oldest[0]);
+    }
+    res.setHeader('Content-Type', type);
+    res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
+    res.send(buf);
+  } catch {
+    res.status(404).end();
+  }
 });
 
 /* ================= MCP ================= */

@@ -101,6 +101,7 @@ export interface NewsItem {
   source: string;
   ts: number;
   summary?: string;
+  image?: string;
 }
 
 export interface MemoryItem {
