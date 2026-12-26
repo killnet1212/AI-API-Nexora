@@ -306,7 +306,9 @@ export default function HomePage() {
             </h1>
             <p className="text-[15.5px] text-[var(--color-ink-2)] mt-2">Ваш личный помощник для работы с ИИ</p>
           </div>
-          <ClaudeMark size={148} className="ml-auto" />
+          <div className="ml-auto flex-none hidden md:flex justify-center items-center" style={{ width: 170 }}>
+            <ClaudeMark size={92} />
+          </div>
         </div>
 
         {/* ---------- stats ---------- */}
@@ -492,10 +494,11 @@ export default function HomePage() {
             </div>
           </div>
         </div>
+      </div>
 
-        {/* ---------- inline AI answer ---------- */}
+      {/* ---------- inline AI answer ---------- */}
         {(answer || streaming || answerError) && (
-          <div className="mt-1 mb-4">
+          <div className="pl-[46px] pr-[30px] mt-1 flex-none">
             <div className="nx-card overflow-hidden" style={{ maxHeight: '46vh', display: 'flex', flexDirection: 'column' }}>
               <div className="flex items-center gap-2 px-4 h-11 border-b border-[var(--color-line)] flex-none">
                 <Sparkles size={15} className="text-[var(--accent)] flex-none" />
@@ -535,8 +538,9 @@ export default function HomePage() {
         )}
 
         {/* ---------- global composer ---------- */}
-        <div
-          className="nx-card nx-composer flex items-center gap-2 pl-3.5 pr-3 pt-[11px] pb-[9px] mt-[8px] ml-[-6px] sticky bottom-0"
+        <div className="pl-[46px] pr-[30px] pb-6 pt-[8px] flex-none">
+          <div
+            className="nx-card nx-composer flex items-center gap-2 pl-3.5 pr-3 pt-[11px] pb-[9px]"
           style={{
             borderRadius: 18,
             background: '#0a0a0a',
