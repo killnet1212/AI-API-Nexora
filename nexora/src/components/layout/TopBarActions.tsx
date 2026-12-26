@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Bell, ChevronDown, Sun, Moon } from 'lucide-react';
+import { Bell, ChevronDown } from 'lucide-react';
 import { useProfile, useUi, type Notification } from '../../lib/store';
 import { usePop } from '../../lib/popover';
 import PopoverPanel from '../ui/PopoverPanel';
@@ -11,7 +11,7 @@ export default function TopBarActions() {
   const isHome = pathname === '/';
   const isChat = pathname === '/chat';
   const top = isHome ? 20 : isChat ? 18 : 26;
-  const { setProfileOpen, notifications, readAll, motion, setMotion } = useUi();
+  const { setProfileOpen, notifications, readAll } = useUi();
   const name = useProfile((s) => s.name);
   const bellPop = usePop('bell');
   const unread = notifications.filter((n) => !n.read).length;
@@ -81,27 +81,6 @@ export default function TopBarActions() {
         )}
       </div>
 
-      {/* Motion toggle pair: sun (on) / moon (off) */}
-      <div className="flex-none flex items-center gap-1 rounded-full border border-[var(--color-line)] bg-[rgba(255,255,255,0.03)] p-1">
-        <button
-          className="nx-top-toggle"
-          title="Анимации включены"
-          aria-pressed={motion}
-          onClick={() => setMotion(true)}
-          style={motion ? { background: 'linear-gradient(135deg, var(--accent), var(--accent-2))', color: '#fff', boxShadow: '0 4px 14px -4px rgba(255,122,26,0.7)' } : undefined}
-        >
-          <Sun size={17} />
-        </button>
-        <button
-          className="nx-top-toggle"
-          title="Анимации выключены"
-          aria-pressed={!motion}
-          onClick={() => setMotion(false)}
-          style={!motion ? { background: 'rgba(255,255,255,0.12)', color: '#c7c9d1' } : undefined}
-        >
-          <Moon size={16} />
-        </button>
-      </div>
 
       {/* Avatar button */}
       <button

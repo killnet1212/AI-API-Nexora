@@ -11,6 +11,7 @@ import { apiGet } from '../lib/api';
 import { usePopoverStore, usePop } from '../lib/popover';
 import PopoverPanel from '../components/ui/PopoverPanel';
 import Sparkline, { makeSeries } from '../components/home/Sparkline';
+import ClaudeMark from '../components/logo/ClaudeMark';
 import { SendButton } from '../components/ui/SendButton';
 import { Avatar } from '../components/layout/TopBarActions';
 import type { FileNode } from '../lib/types';
@@ -270,12 +271,7 @@ export default function HomePage() {
             </h1>
             <p className="text-[17px] text-[var(--color-ink-2)] mt-3">Ваш личный помощник для работы с ИИ</p>
           </div>
-          <img
-            src="/hero-cat.jpg"
-            alt="Спящая кошка"
-            draggable={false}
-            className="hero-cat ml-auto flex-none select-none"
-          />
+          <ClaudeMark size={280} className="ml-auto" />
         </div>
 
         {/* ---------- stats ---------- */}

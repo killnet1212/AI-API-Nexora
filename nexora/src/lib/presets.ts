@@ -23,4 +23,7 @@ export const BG_PRESETS: { id: string; label: string; src: string }[] = [
   { id: 'circuit', label: 'Детали', src: '/backgrounds/circuit.jpg' },
   { id: 'aurora', label: 'Аврора', src: '/backgrounds/aurora.jpg' },
   { id: 'grid', label: 'Сетка', src: '/backgrounds/grid.jpg' },
+  { id: 'chrome', label: 'Хром', src: '/backgrounds/chrome.jpg' },
+  { id: 'solar', label: 'Солнечная', src: '/backgrounds/solar.jpg' },
+  { id: 'nebula2', label: 'Небула 2', src: '/backgrounds/nebula2.jpg' },
 ];

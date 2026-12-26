@@ -220,17 +220,8 @@ interface UiState {
 }
 
 function initialMotion(): boolean {
-  try {
-    const saved = localStorage.getItem('nexora:motion');
-    if (saved !== null) return saved === '1';
-  } catch {
-    /* localStorage недоступен */
-  }
-  try {
-    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch {
-    return true;
-  }
+  // Motion is globally disabled (requested) — orbit rings in the heroes keep rotating.
+  return false;
 }
 
 /* ---------- Настройки генерации (общие для чата и главной, сохраняются) ---------- */

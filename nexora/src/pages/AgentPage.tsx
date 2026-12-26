@@ -361,7 +361,7 @@ export default function AgentPage() {
     <>
       {/* header */}
       <header className="flex items-center gap-3 px-7 h-[72px] flex-none relative z-20">
-        <div className="relative">
+        <div className="relative flex-none">
           <button
             className="flex items-center gap-3 h-11 pl-3 pr-3.5 rounded-xl border border-[var(--color-line)] bg-[rgba(255,255,255,0.03)] hover:bg-[rgba(255,255,255,0.07)]"
             onClick={() => setHistoryOpen((v) => !v)}
@@ -415,7 +415,7 @@ export default function AgentPage() {
         </div>
 
         {/* mode switch */}
-        <div className="flex items-center p-1 rounded-xl border border-[var(--color-line)] bg-[rgba(255,255,255,0.03)] ml-2">
+        <div className="flex items-center p-1 rounded-xl border border-[var(--color-line)] bg-[rgba(255,255,255,0.03)] ml-auto flex-none">
           {(
             [
               ['normal', 'Обычный', MessageSquare],
@@ -436,7 +436,7 @@ export default function AgentPage() {
 
         {mode === 'command' && (
           <span
-            className="nx-chip text-[12px]"
+            className="nx-chip text-[12px] flex-none"
             style={
               providerStyle === 'openai'
                 ? { color: '#86efac', borderColor: 'rgba(34,197,94,0.35)' }
@@ -461,15 +461,15 @@ export default function AgentPage() {
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-7">
         <div className="max-w-[880px] mx-auto">
           {!thread || (thread.messages.length === 0 && !busy) ? (
-            <div className="flex flex-col items-center justify-center text-center pt-6 pb-10 nx-fade-in">
-              <Logo3D size={272} imageHeight={156} image="/nexora-reference-n.png" />
-              <h2 className="text-[34px] font-extrabold tracking-tight mt-2">
+            <div className="relative flex flex-col items-center justify-center text-center min-h-[100%] py-6 nx-fade-in">
+              <Logo3D size={220} />
+              <h2 className="text-[clamp(34px,4vw,46px)] leading-[1.12] font-extrabold tracking-tight mt-3">
                 Универсальный <span style={{ color: 'var(--accent)' }}>агент</span>
               </h2>
-              <p className="text-[15.5px] text-[var(--color-ink-2)] mt-2 max-w-[520px]">
+              <p className="text-[clamp(14px,1.5vw,19px)] leading-[1.3] text-[var(--color-ink-2)] mt-2 max-w-[520px] min-w-0">
                 Поручайте задачи целиком: агент читает и пишет файлы, запускает команды и использует вашу память.
               </p>
-              <div className="grid sm:grid-cols-3 gap-3.5 mt-8 w-full max-w-[640px]">
+              <div className="grid sm:grid-cols-3 gap-3.5 mt-6 w-full max-w-[660px] min-w-0">
                 {[
                   { icon: FolderTree, t: 'Файлы', d: 'Читает и пишет рабочую область' },
                   { icon: Terminal, t: 'Команды', d: 'Запуск с вашим подтверждением' },
@@ -482,17 +482,22 @@ export default function AgentPage() {
                   </div>
                 ))}
               </div>
-              <div className="flex flex-wrap justify-center gap-3 mt-7">
-                {['Проверь структуру моего проекта', 'Создай HTML-страницу в рабочей области', 'Объясни, что в памяти'].map((s) => (
+              <div className="relative flex flex-wrap justify-center gap-[14px] mt-6 w-full max-w-[860px] px-4">
+                {[
+                  { t: 'Проверь структуру моего проекта', w: 320 },
+                  { t: 'Создай HTML-страницу в рабочей области', w: 340 },
+                  { t: 'Объясни, что в памяти', w: 240 },
+                ].map((c) => (
                   <button
-                    key={s}
-                    className="nx-chip h-10 px-4"
+                    key={c.t}
+                    className="nx-chip h-11 px-4 flex-none min-w-0"
+                    style={{ width: `min(${c.w}px, 100%)` }}
                     onClick={() => {
-                      setDraft(s);
+                      setDraft(c.t);
                       inputRef.current?.focus();
                     }}
                   >
-                    <Sparkles size={14} className="text-[var(--accent)]" /> {s}
+                    <Sparkles size={14} className="text-[var(--accent)]" /> {c.t}
                   </button>
                 ))}
               </div>

@@ -253,12 +253,10 @@ export default function ChatPage() {
   return (
     <>
       {/* ---------- top bar ---------- */}
-      <header className="flex items-start gap-3 px-7 h-[103px] pt-0 flex-none relative z-20">
-        <div className="pointer-events-none absolute left-4 right-[137px] top-0 h-[64px] rounded-[24px] border border-[var(--color-line)] bg-[rgba(255,255,255,0.015)]" />
-        <div className="pointer-events-none absolute left-[50px] right-[157px] top-[64px] h-px bg-[var(--color-line)]" />
+      <header className="flex items-start gap-3 px-7 h-[72px] pt-0 flex-none relative z-20">
         <div className="relative z-10 flex items-center gap-3">
           <button
-            className="flex items-center gap-3 w-[320px] h-[64px] pl-6 pr-3 rounded-xl border border-transparent bg-transparent hover:bg-[rgba(255,255,255,0.025)] transition-colors"
+            className="flex items-center gap-3 w-[320px] h-[58px] pl-5 pr-3 rounded-xl border border-transparent bg-transparent hover:bg-[rgba(255,255,255,0.04)] transition-colors"
             data-pop="chat-history"
             aria-expanded={histPop.isOpen}
             onClick={(e) => histPop.toggle(e.currentTarget)}
@@ -509,7 +507,7 @@ function ToggleButton({ active, title, onClick, icon: Icon }: { active: boolean;
 function EmptyState({ name, onAction }: { name: string; onAction: (a: any) => void }) {
   return (
     <div className="relative left-[-10px] flex flex-col items-center justify-center text-center min-h-[100%] py-6 nx-fade-in">
-      <Logo3D size={300} imageHeight={172} image="/nexora-reference-n.png" className="relative left-[2px] top-[-1px]" />
+      <Logo3D size={280} />
       <h2 className="text-[clamp(40px,4.6vw,60px)] leading-[1.1] font-extrabold tracking-tight mt-[22px]">
         Nexora <span style={{ color: 'var(--accent)' }}>AI</span>
       </h2>
