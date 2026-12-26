@@ -3,6 +3,7 @@ import {
   FilePlus, FolderPlus, Save, Trash2, Pencil, Play, Square, RefreshCw,
   Terminal as TerminalIcon, ChevronRight, ChevronDown, FileCode2, FileText as FileTextIcon,
   X, Sparkles, PanelRightClose, PanelRightOpen, Check, AlertTriangle, ExternalLink,
+  Copy, ClipboardPaste, Scissors, TextSelect, Link2,
 } from 'lucide-react';
 import { basicSetup } from 'codemirror';
 import { EditorState } from '@codemirror/state';
@@ -81,6 +82,7 @@ export default function CodeStudioPage() {
   const [live, setLive] = useState<{ running: boolean; port?: number }>({ running: false });
   const [livePort, setLivePort] = useState('4173');
   const [liveBusy, setLiveBusy] = useState(false);
+  const [editorMenu, setEditorMenu] = useState<{ x: number; y: number; hasSel: boolean } | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiInput, setAiInput] = useState('');
@@ -89,6 +91,7 @@ export default function CodeStudioPage() {
   ]);
 
   const editorHost = useRef<HTMLDivElement>(null);
+  const editorMenuRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const termRef = useRef<HTMLDivElement>(null);
   const activeRef = useRef<string | null>(null);
@@ -112,6 +115,20 @@ export default function CodeStudioPage() {
     loadTree();
     apiGet<{ running: boolean; port?: number }>('/api/live/status').then(setLive).catch(() => undefined);
   }, [loadTree]);
+
+  useEffect(() => {
+    const close = (e: PointerEvent) => {
+      if (editorMenuRef.current && editorMenuRef.current.contains(e.target as Node)) return;
+      setEditorMenu(null);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setEditorMenu(null); };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, []);
 
   /* ---------- editor ---------- */
   const save = useCallback(async () => {
@@ -159,6 +176,16 @@ export default function CodeStudioPage() {
               EditorView.updateListener.of((u) => {
                 if (u.docChanged) setDirty(true);
               }),
+              EditorView.domEventHandlers({
+                contextmenu: (e, view) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  const sel = view.state.selection.main;
+                  const text = view.state.sliceDoc(sel.from, sel.to);
+                  setEditorMenu({ x: Math.min(e.clientX, window.innerWidth - 230), y: Math.min(e.clientY, window.innerHeight - 170), hasSel: text.length > 0 });
+                  return true;
+                },
+              }),
               keymap.of([
                 {
                   key: 'Mod-s',
@@ -183,6 +210,64 @@ export default function CodeStudioPage() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
+
+  /* ---------- editor context menu ---------- */
+  const closeEditorMenu = () => setEditorMenu(null);
+  const copyEditor = async () => {
+    const view = viewRef.current;
+    setEditorMenu(null);
+    if (!view) return;
+    const sel = view.state.selection.main;
+    const text = view.state.sliceDoc(sel.from, sel.to);
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Скопировано', 'ok');
+    } catch { toast('Не удалось скопировать', 'error'); }
+  };
+  const cutEditor = async () => {
+    const view = viewRef.current;
+    setEditorMenu(null);
+    if (!view) return;
+    const sel = view.state.selection.main;
+    const text = view.state.sliceDoc(sel.from, sel.to);
+    if (!text) return;
+    try { await navigator.clipboard.writeText(text); } catch { /* noop */ }
+    view.dispatch({ changes: { from: sel.from, to: sel.to, insert: '' }, selection: { anchor: sel.from } });
+    toast('Вырезано', 'ok');
+  };
+  const pasteEditor = async () => {
+    const view = viewRef.current;
+    setEditorMenu(null);
+    if (!view) return;
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text) { toast('Буфер обмена пуст', 'error'); return; }
+      const sel = view.state.selection.main;
+      view.dispatch({
+        changes: { from: sel.from, to: sel.to, insert: text },
+        selection: { anchor: sel.from + text.length },
+      });
+      toast('Вставлено', 'ok');
+    } catch { toast('Не удалось вставить — используйте Ctrl+V', 'error'); }
+  };
+  const selectAllEditor = () => {
+    const view = viewRef.current;
+    setEditorMenu(null);
+    if (!view) return;
+    view.dispatch({ selection: { anchor: 0, head: view.state.doc.length } });
+  };
+  const copyLinkEditor = () => {
+    setEditorMenu(null);
+    navigator.clipboard.writeText(window.location.href).then(
+      () => toast('Ссылка скопирована', 'ok'),
+      () => toast('Не удалось скопировать ссылку', 'error'),
+    );
+  };
+  const reloadEditor = () => {
+    setEditorMenu(null);
+    window.location.reload();
+  };
 
   /* ---------- file ops ---------- */
   const openFile = (path: string, name: string) => {
@@ -499,6 +584,23 @@ export default function CodeStudioPage() {
               </div>
             )}
             <div ref={editorHost} className="absolute inset-0" style={{ display: active ? 'block' : 'none' }} />
+            {editorMenu && (
+              <div
+                ref={editorMenuRef}
+                className="nx-editor-menu"
+                style={{ left: editorMenu.x, top: editorMenu.y }}
+                role="menu"
+                aria-label="Действия редактора"
+              >
+                <button className="nx-editor-menu-item" role="menuitem" disabled={!editorMenu.hasSel} onClick={(e) => { e.stopPropagation(); copyEditor(); }}><Copy size={15} /> Копировать</button>
+                <button className="nx-editor-menu-item" role="menuitem" disabled={!editorMenu.hasSel} onClick={(e) => { e.stopPropagation(); cutEditor(); }}><Scissors size={15} /> Вырезать</button>
+                <button className="nx-editor-menu-item" role="menuitem" onClick={(e) => { e.stopPropagation(); pasteEditor(); }}><ClipboardPaste size={15} /> Вставить</button>
+                <div className="nx-editor-menu-sep" role="separator" />
+                <button className="nx-editor-menu-item" role="menuitem" onClick={(e) => { e.stopPropagation(); selectAllEditor(); }}><TextSelect size={15} /> Выбрать всё</button>
+                <button className="nx-editor-menu-item" role="menuitem" onClick={(e) => { e.stopPropagation(); copyLinkEditor(); }}><Link2 size={15} /> Копировать ссылку</button>
+                <button className="nx-editor-menu-item" role="menuitem" onClick={(e) => { e.stopPropagation(); reloadEditor(); }}><RefreshCw size={15} /> Обновить</button>
+              </div>
+            )}
           </div>
 
           {/* bottom panel */}

@@ -105,7 +105,7 @@ export default function TopBarActions() {
 
       {/* Avatar button */}
       <button
-        className="flex items-center gap-2 h-[46px] pl-[5px] pr-3 rounded-full border border-[var(--color-line)] bg-[rgba(255,255,255,0.03)] hover:bg-[rgba(255,255,255,0.06)] transition-colors"
+        className="flex-none flex items-center gap-2 h-[46px] pl-[5px] pr-3 rounded-full border border-[var(--color-line)] bg-[rgba(255,255,255,0.03)] hover:bg-[rgba(255,255,255,0.06)] transition-colors"
         onClick={() => setProfileOpen(true)}
         title={`${name} — личный кабинет`}
       >

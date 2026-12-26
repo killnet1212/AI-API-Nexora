@@ -11,6 +11,7 @@ import { apiGet } from '../lib/api';
 import { usePopoverStore, usePop } from '../lib/popover';
 import PopoverPanel from '../components/ui/PopoverPanel';
 import Sparkline, { makeSeries } from '../components/home/Sparkline';
+import CatSleeping from '../components/home/CatSleeping';
 import { Avatar } from '../components/layout/TopBarActions';
 import type { FileNode } from '../lib/types';
 
@@ -247,8 +248,12 @@ export default function HomePage() {
       {/* ---------- content ---------- */}
       <div className="flex-1 overflow-y-auto pl-[46px] pr-[30px] pb-6">
         {/* hero */}
-        <div className="flex items-center justify-between gap-8 pt-2 pb-[26px]">
-          <div className="min-w-0 relative top-[-6px]">
+        <div className="relative flex items-center gap-8 pt-2 pb-[26px]">
+          <div
+            className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 rounded-full"
+            style={{ width: 340, height: 190, background: 'radial-gradient(closest-side, rgba(139,92,246,0.22), transparent 72%)', filter: 'blur(22px)' }}
+          />
+          <div className="min-w-0 relative">
             <div
               className="inline-flex items-center gap-2.5 h-9 px-4 rounded-full text-[13.5px] font-semibold mb-5"
               style={{
@@ -275,20 +280,7 @@ export default function HomePage() {
             <p className="text-[17px] text-[var(--color-ink-2)] mt-3">Ваш личный помощник для работы с ИИ</p>
           </div>
 
-          {/* cat hero */}
-          <div className="hidden xl:flex flex-none relative items-center justify-center pr-[10px] mr-[26px]" style={{ maxWidth: 380 }}>
-            <div
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
-              style={{ width: 330, height: 210, background: 'radial-gradient(closest-side, rgba(139,92,246,0.3), transparent 70%)', filter: 'blur(24px)' }}
-            />
-            <img
-              src="/home-cat.png"
-              alt="Кот Nexora"
-              className="nx-cat relative block"
-              style={{ width: 'min(360px, 100%)' }}
-              draggable={false}
-            />
-          </div>
+          {/* hero right side intentionally clean — the cat lives on the Stability tile */}
         </div>
 
         {/* ---------- stats ---------- */}
@@ -338,7 +330,7 @@ export default function HomePage() {
             <Sparkline data={makeSeries(5, 14, 18, 45)} stroke={PURPLE} className="nx-sparkline" />
           </div>
 
-          <div className="nx-stat">
+          <div className="nx-stat nx-stat-cat">
             <div className="flex items-center gap-3">
               <span className="nx-stat-icon" style={{ background: 'rgba(255,179,71,0.13)', color: ORANGE }}>
                 <ShieldCheck size={19} />
@@ -349,8 +341,8 @@ export default function HomePage() {
               <span className="nx-stat-value">{today.stability.toFixed(1)}%</span>
               {today.stability >= 99 && <span className="mb-1.5 w-2.5 h-2.5 rounded-full" style={{ background: 'var(--color-ok)', boxShadow: '0 0 8px rgba(34,197,94,0.9)' }} />}
             </div>
-            <div className="text-[11.5px] text-[var(--color-ink-3)] mt-1.5">успешных ответов</div>
-            <Sparkline data={makeSeries(7, 14, 30, 35)} stroke={ORANGE} className="nx-sparkline" />
+            <div className="text-[11.5px] text-[var(--color-ink-3)] mt-1.5 max-w-[62%] leading-snug">успешных ответов</div>
+            <CatSleeping size={128} withBubble className="nx-stability-cat" />
           </div>
         </div>
 
@@ -380,7 +372,7 @@ export default function HomePage() {
                         : { background: 'rgba(139,92,246,0.16)', color: '#a78bfa', boxShadow: 'inset 0 0 0 1px rgba(139,92,246,0.24)' }
                     }
                   >
-                    <a.icon size={22} strokeWidth={2.2} />
+                    <a.icon size={20} strokeWidth={2.2} />
                   </span>
                   <span className="nx-tile-label">{a.label}</span>
                 </button>
@@ -421,7 +413,7 @@ export default function HomePage() {
                       color: 'var(--accent)',
                     }}
                   >
-                    <r.icon size={21} />
+                    <r.icon size={19} />
                   </span>
                   <button className="flex-1 min-w-0 text-left" onClick={r.open}>
                     <div className="text-[15px] font-semibold truncate">{r.title}</div>
@@ -498,7 +490,7 @@ export default function HomePage() {
           />
           <input ref={fileRef} type="file" className="hidden" onChange={(e) => attachFile(e.target.files?.[0])} />
           <button className="nx-icon-btn" title="Прикрепить файл" onClick={() => fileRef.current?.click()}>
-            <Paperclip size={24} />
+            <Paperclip size={20} />
           </button>
           <div className="relative">
             <button
@@ -508,7 +500,7 @@ export default function HomePage() {
               aria-expanded={menuFor === 'quick'}
               onClick={(e) => usePopoverStore.getState().toggle('home-quick', e.currentTarget)}
             >
-              <LayoutGrid size={24} />
+              <LayoutGrid size={20} />
             </button>
             {menuFor === 'quick' && (
               <PopoverPanel
@@ -543,7 +535,7 @@ export default function HomePage() {
             onClick={(e) => genPop.toggle(e.currentTarget)}
             style={genPop.isOpen ? { background: 'rgba(255,133,0,0.14)', color: 'var(--accent)' } : undefined}
           >
-            <Settings size={24} />
+            <Settings size={20} />
           </button>
           {genPop.isOpen && (
             <PopoverPanel
@@ -591,7 +583,7 @@ export default function HomePage() {
           <div className="w-px h-10 bg-[rgba(255,255,255,0.35)] mx-1.5" />
           <ModelPicker value={model} onChange={(m) => { setModel(m); setDefaultModel(m); }} align="bottom" />
           <button
-            className="w-16 h-[50px] rounded-[18px] grid place-items-center transition-transform hover:scale-105 active:scale-95 flex-none"
+            className="w-[64px] h-[60px] rounded-[20px] grid place-items-center transition-transform hover:scale-105 active:scale-95 flex-none"
             style={{
               background: 'linear-gradient(135deg, #ff9a2e, #ff7a00)',
               color: '#fff',
@@ -600,7 +592,7 @@ export default function HomePage() {
             onClick={() => send()}
             aria-label="Отправить"
           >
-            <Send size={24} />
+            <Send size={20} />
           </button>
         </div>
       </div>

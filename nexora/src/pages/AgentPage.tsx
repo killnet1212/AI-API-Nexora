@@ -597,7 +597,7 @@ export default function AgentPage() {
           </div>
           {busy ? (
             <button
-              className="w-11 h-11 rounded-xl grid place-items-center flex-none self-center border border-[var(--color-line-strong)] bg-[rgba(255,255,255,0.06)]"
+              className="w-[64px] h-[60px] rounded-[20px] grid place-items-center flex-none self-center border border-[var(--color-line-strong)] bg-[rgba(255,255,255,0.06)]"
               onClick={() => window.location.reload()}
               title="Остановить"
             >
@@ -605,12 +605,12 @@ export default function AgentPage() {
             </button>
           ) : (
             <button
-              className="w-11 h-11 rounded-xl grid place-items-center transition-transform hover:scale-105 active:scale-95 flex-none self-center disabled:opacity-40"
-              style={{ background: 'linear-gradient(135deg, #ff9a2e, #ff7a00)', color: '#17100a', boxShadow: '0 10px 26px -10px rgba(255,122,26,0.85)' }}
+              className="w-[64px] h-[60px] rounded-[20px] grid place-items-center transition-transform hover:scale-105 active:scale-95 flex-none self-center disabled:opacity-40"
+              style={{ background: 'linear-gradient(135deg, #ff9a2e, #ff7a00)', color: '#fff', boxShadow: '0 10px 26px -10px rgba(255,122,26,0.85)' }}
               onClick={send}
               disabled={!draft.trim()}
             >
-              <Send size={19} />
+              <Send size={20} />
             </button>
           )}
         </div>

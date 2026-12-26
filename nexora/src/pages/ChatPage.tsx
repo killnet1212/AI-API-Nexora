@@ -2,14 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   MessageSquare, MessageSquareMore, ChevronDown, Plus, Trash2, Pencil, Check, X, Send, Paperclip,
-  LayoutGrid, Server, Brain, Database, Settings, Copy, RotateCcw, Square, Sparkles, Code2,
-  BarChart3, Wrench, AlertCircle, User, Zap,
+  LayoutGrid, Server, Brain, Database, Copy, RotateCcw, Square, Code2,
+  BarChart3, AlertCircle, User, Zap,
 } from 'lucide-react';
 import { Logo3D, LogoMark } from '../components/logo/NexoraLogo';
 import ModelPicker, { fetchModels } from '../components/chat/ModelPicker';
 import { Avatar } from '../components/layout/TopBarActions';
 import { useChats, useLibrary, useUi, useProfile, useGen } from '../lib/store';
-import { streamChat } from '../lib/api';
+import { streamChat, apiGet } from '../lib/api';
 import { usePop } from '../lib/popover';
 import PopoverPanel from '../components/ui/PopoverPanel';
 import { mdToHtml } from '../lib/md';
@@ -30,7 +30,6 @@ export default function ChatPage() {
   const toast = useUi((s) => s.toast);
   const profileName = useProfile((s) => s.name);
   const memory = useLibrary((s) => s.memory);
-  const prompts = useLibrary((s) => s.prompts);
 
   const thread = threads.find((t) => t.id === activeId) || null;
 
@@ -51,12 +50,12 @@ export default function ChatPage() {
   const [streaming, setStreaming] = useState<{ id: string; text: string } | null>(null);
   const [streamErr, setStreamErr] = useState<string | null>(null);
   const histPop = usePop('chat-history');
-  const toolsPop = usePop('chat-tools');
-  const genPop = usePop('chat-gen');
-  const memPop = usePop('chat-memory');
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameVal, setRenameVal] = useState('');
   const [useMemory, setUseMemory] = useState(true);
+  const [thinking, setThinking] = useState(false);
+  const [services, setServices] = useState(true);
+  const [connectedTools, setConnectedTools] = useState<string[]>([]);
   const gen = useGen((st) => st.gen);
   const setGen = useGen((st) => st.setGen);
 
@@ -64,6 +63,13 @@ export default function ChatPage() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  // Загружаем подключённые сервисы для переключателя «Сервисы»
+  useEffect(() => {
+    apiGet<{ tools: { id: string; name: string; enabled: boolean; connected: boolean }[] }>('/api/tools')
+      .then((r) => setConnectedTools(r.tools.filter((t: any) => t.enabled && t.connected).map((t: any) => t.name)))
+      .catch(() => setConnectedTools([]));
+  }, []);
 
   useEffect(() => {
     if (!activeId && threads.length) setActive(threads[0].id);
@@ -114,6 +120,8 @@ export default function ChatPage() {
       setStreaming({ id: asstId, text: '' });
 
       const systemParts = [`Ты — Nexora AI, полезный ассистент. Отвечай на языке пользователя (русский, если не просят иное).`];
+      if (thinking) systemParts.push('Сначала мысленно проработай задачу шаг за шагом (размышление), затем дай финальный ответ.');
+      if (services && connectedTools.length) systemParts.push(`Доступные подключённые сервисы (используются через Nexora): ${connectedTools.join(', ')}. Используй их, когда нужно внешнее действие.`);
       if (gen.system.trim()) systemParts.push(gen.system.trim());
       if (useMemory && memory.length) {
         systemParts.push('Сохранённая память пользователя:\n' + memory.map((m) => `- ${m.title}: ${m.content}`).join('\n'));
@@ -179,7 +187,7 @@ export default function ChatPage() {
       abortRef.current = null;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [draft, activeId, model, streaming, threads, gen, useMemory, memory],
+    [draft, activeId, model, streaming, threads, gen, useMemory, memory, thinking, services, connectedTools],
   );
 
   const attach = (file?: File) => {
@@ -225,7 +233,7 @@ export default function ChatPage() {
       <header className="flex items-start gap-3 px-7 h-[103px] pt-0 flex-none relative z-20">
         <div className="pointer-events-none absolute left-4 right-[137px] top-0 h-[64px] rounded-[24px] border border-[var(--color-line)] bg-[rgba(255,255,255,0.015)]" />
         <div className="pointer-events-none absolute left-[50px] right-[157px] top-[64px] h-px bg-[var(--color-line)]" />
-        <div className="relative z-10">
+        <div className="relative z-10 flex items-center gap-3">
           <button
             className="flex items-center gap-3 w-[320px] h-[64px] pl-6 pr-3 rounded-xl border border-transparent bg-transparent hover:bg-[rgba(255,255,255,0.025)] transition-colors"
             data-pop="chat-history"
@@ -233,13 +241,31 @@ export default function ChatPage() {
             onClick={(e) => histPop.toggle(e.currentTarget)}
           >
             <span className="w-10 h-10 mr-5 rounded-lg grid place-items-center flex-none text-[var(--color-ink)]">
-              <MessageSquareMore size={32} />
+              <MessageSquareMore size={24} />
             </span>
             <span className="text-[20px] font-semibold max-w-[180px] truncate">
               {thread?.title || 'Новый чат'}
             </span>
             <ChevronDown size={18} className={`text-[var(--color-ink-3)] transition-transform ${histPop.isOpen ? 'rotate-180' : ''}`} />
           </button>
+
+          {/* Model picker sits at the top of the chat */}
+          <div className="relative z-10">
+            <ModelPicker
+              value={model}
+              onChange={(m) => {
+                setModel(m);
+                setDefaultModel(m);
+                if (thread) {
+                  useChats.setState((s) => ({
+                    threads: s.threads.map((t) => (t.id === thread.id ? { ...t, model: m } : t)),
+                  }));
+                }
+              }}
+              align="bottom"
+              compact
+            />
+          </div>
 
           {histPop.isOpen && (
             <PopoverPanel
@@ -413,176 +439,27 @@ export default function ChatPage() {
             />
             <input ref={fileRef} type="file" className="hidden" onChange={(e) => attach(e.target.files?.[0])} />
 
-            <div className="relative self-center">
+            <div className="relative self-center flex-none">
               <button className="nx-icon-btn" title="Прикрепить файл" onClick={() => fileRef.current?.click()}>
-                <Paperclip size={26} />
+                <Paperclip size={20} />
               </button>
-            </div>
-            <div className="relative self-center">
-              <button
-                className="nx-icon-btn"
-                title="Инструменты"
-                data-pop="chat-tools"
-                aria-expanded={toolsPop.isOpen}
-                onClick={(e) => toolsPop.toggle(e.currentTarget)}
-                style={toolsPop.isOpen ? { background: 'rgba(255,133,0,0.14)', color: 'var(--accent)' } : undefined}
-              >
-                <LayoutGrid size={26} />
-              </button>
-              {toolsPop.isOpen && (
-                <PopoverPanel
-                  id="chat-tools"
-                  closing={toolsPop.closing}
-                  onClose={toolsPop.close}
-                  title="Сервисы и инструменты"
-                  side="top"
-                  width={288}
-                >
-                  <div className="p-1.5">
-                  {prompts.slice(0, 4).map((p) => (
-                    <button
-                      key={p.id}
-                      className="w-full text-left px-3 h-9 rounded-lg text-[13.5px] hover:bg-[rgba(255,255,255,0.06)] flex items-center gap-2.5"
-                      onClick={() => {
-                        setDraft(p.content);
-                        toolsPop.close();
-                        inputRef.current?.focus();
-                      }}
-                    >
-                      <Sparkles size={14} className="text-[var(--accent)] flex-none" />
-                      <span className="truncate">{p.title}</span>
-                    </button>
-                  ))}
-                  <div className="border-t border-[var(--color-line)] my-1" />
-                  <button
-                    className="w-full text-left px-3 h-9 rounded-lg text-[13.5px] hover:bg-[rgba(255,255,255,0.06)] flex items-center gap-2.5"
-                    onClick={() => {
-                      toolsPop.close();
-                      nav('/tools/services');
-                    }}
-                  >
-                    <Server size={14} className="text-[var(--color-ink-3)]" /> Все сервисы
-                  </button>
-                  </div>
-                </PopoverPanel>
-              )}
-            </div>
-            <div className="relative self-center">
-              <button
-                className="nx-icon-btn"
-                title="Размышление и параметры ответа"
-                data-pop="chat-gen"
-                aria-expanded={genPop.isOpen}
-                onClick={(e) => genPop.toggle(e.currentTarget)}
-                style={genPop.isOpen ? { background: 'rgba(255,133,0,0.14)', color: 'var(--accent)' } : undefined}
-              >
-                <Settings size={26} />
-              </button>
-              {genPop.isOpen && (
-                <PopoverPanel
-                  id="chat-gen"
-                  closing={genPop.closing}
-                  onClose={genPop.close}
-                  side="top"
-                  width={320}
-                  title={<><Brain size={14} className="text-[var(--accent)]" /> Размышление и параметры ответа</>}
-                >
-                  <div className="p-4 space-y-4">
-                  <label className="block">
-                    <span className="text-[12.5px] text-[var(--color-ink-2)] flex justify-between mb-1.5">
-                      Температура <b className="text-white">{gen.temperature.toFixed(2)}</b>
-                    </span>
-                    <input
-                      type="range" min={0} max={2} step={0.05} value={gen.temperature}
-                      className="w-full accent-[var(--accent)]"
-                      onChange={(e) => setGen({ ...gen, temperature: Number(e.target.value) })}
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="text-[12.5px] text-[var(--color-ink-2)] flex justify-between mb-1.5">
-                      Макс. токенов <b className="text-white">{gen.maxTokens}</b>
-                    </span>
-                    <input
-                      type="range" min={256} max={8192} step={256} value={gen.maxTokens}
-                      className="w-full accent-[var(--accent)]"
-                      onChange={(e) => setGen({ ...gen, maxTokens: Number(e.target.value) })}
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="text-[12.5px] text-[var(--color-ink-2)] block mb-1.5">Системная инструкция</span>
-                    <textarea
-                      className="nx-input h-20 py-2 text-[13px]"
-                      placeholder="Например: отвечай кратко и по делу"
-                      value={gen.system}
-                      onChange={(e) => setGen({ ...gen, system: e.target.value })}
-                    />
-                  </label>
-                  </div>
-                </PopoverPanel>
-              )}
-            </div>
-            <div className="relative self-center">
-              <button
-                className="nx-icon-btn"
-                title={useMemory ? 'Память подключена к ответам' : 'Память отключена'}
-                data-pop="chat-memory"
-                aria-expanded={memPop.isOpen}
-                onClick={(e) => memPop.toggle(e.currentTarget)}
-                style={memPop.isOpen ? { color: 'var(--accent)' } : undefined}
-              >
-                <Database size={26} />
-              </button>
-              {memPop.isOpen && (
-                <PopoverPanel
-                  id="chat-memory"
-                  closing={memPop.closing}
-                  onClose={memPop.close}
-                  title={<>Память ({memory.length})</>}
-                  meta={<button className={`nx-switch ${useMemory ? 'on' : ''}`} aria-label="Использовать память" onClick={() => setUseMemory(!useMemory)} />}
-                  side="top"
-                  width={288}
-                >
-                  <div className="p-3.5">
-                  <div className="text-[12px] text-[var(--color-ink-3)] mb-2.5">
-                    {useMemory ? 'Записи из памяти добавляются в контекст ответов.' : 'Память не используется в ответах.'}
-                  </div>
-                  <div className="max-h-40 overflow-y-auto space-y-1.5">
-                    {memory.length === 0 && <div className="text-[12.5px] text-[var(--color-ink-3)] py-2">Пока пусто — добавьте записи в Инструментах → Память.</div>}
-                    {memory.slice(0, 6).map((m) => (
-                      <div key={m.id} className="text-[12.5px] px-2.5 py-2 rounded-lg bg-[rgba(255,255,255,0.04)] border border-[var(--color-line)]">
-                        <b>{m.title}</b> — {m.content.slice(0, 60)}
-                      </div>
-                    ))}
-                  </div>
-                  <button className="nx-btn w-full mt-2.5 h-8 text-[12.5px]" onClick={() => { memPop.close(); nav('/tools/memory'); }}>
-                    Управление памятью
-                  </button>
-                  </div>
-                </PopoverPanel>
-              )}
             </div>
 
-            <div className="w-px h-10 bg-[rgba(255,255,255,0.35)] mx-2 self-center flex-none" />
-            <div className="self-center mx-1">
-              <ModelPicker
-                value={model}
-                onChange={(m) => {
-                  setModel(m);
-                  setDefaultModel(m);
-                  if (thread) {
-                    useChats.setState((s) => ({
-                      threads: s.threads.map((t) => (t.id === thread.id ? { ...t, model: m } : t)),
-                    }));
-                  }
-                }}
-                align="top"
-                compact
-              />
-            </div>
+            {/* Размышление / Сервисы / Память — компактные переключатели */}
+            <ToggleButton active={thinking} title={thinking ? 'Размышление включено' : 'Размышление выключено'} onClick={() => setThinking(!thinking)} icon={Brain} />
+            <ToggleButton
+              active={services}
+              title={services ? `Сервисы подключены${connectedTools.length ? ` (${connectedTools.length})` : ''}` : 'Сервисы отключены'}
+              onClick={() => setServices(!services)}
+              icon={Server}
+            />
+            <ToggleButton active={useMemory} title={useMemory ? 'Память подключена к ответам' : 'Память отключена'} onClick={() => setUseMemory(!useMemory)} icon={Database} />
+
+            <div className="w-px h-10 bg-[rgba(255,255,255,0.28)] mx-1.5 self-center flex-none" />
 
             {streaming ? (
               <button
-                className="w-[60px] h-[58px] rounded-[20px] grid place-items-center flex-none self-center border border-[var(--color-line-strong)] bg-[rgba(255,255,255,0.06)]"
+                className="w-[64px] h-[60px] rounded-[20px] grid place-items-center flex-none self-center border border-[var(--color-line-strong)] bg-[rgba(255,255,255,0.06)]"
                 onClick={stop}
                 title="Остановить"
               >
@@ -590,7 +467,7 @@ export default function ChatPage() {
               </button>
             ) : (
               <button
-                className="w-[60px] h-[58px] rounded-[20px] grid place-items-center transition-transform hover:scale-105 active:scale-95 flex-none self-center disabled:opacity-100"
+                className="w-[64px] h-[60px] rounded-[20px] grid place-items-center transition-transform hover:scale-105 active:scale-95 flex-none self-center disabled:opacity-100"
                 style={{
                   background: 'linear-gradient(135deg, #ff9a2e, #ff7a00)',
                   color: '#fff',
@@ -600,12 +477,31 @@ export default function ChatPage() {
                 disabled={!draft.trim()}
                 aria-label="Отправить"
               >
-                <Send size={24} />
+                <Send size={20} />
               </button>
             )}
           </div>
       </div>
     </>
+  );
+}
+
+/* ================= composer toggle ================= */
+function ToggleButton({ active, title, onClick, icon: Icon }: { active: boolean; title: string; onClick: () => void; icon: any }) {
+  return (
+    <button
+      className="nx-icon-btn self-center transition-all duration-150"
+      title={title}
+      aria-pressed={active}
+      onClick={onClick}
+      style={
+        active
+          ? { background: 'rgba(255,138,30,0.16)', color: 'var(--accent)', borderColor: 'rgba(255,138,30,0.45)', boxShadow: '0 0 14px rgba(255,138,30,0.2)' }
+          : { color: 'var(--color-ink-3)', opacity: 0.6 }
+      }
+    >
+      <Icon size={20} />
+    </button>
   );
 }
 

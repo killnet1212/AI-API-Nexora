@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen, ChevronDown, KeyRound, MessageSquare, Code2, Bot, ShieldCheck, Server } from 'lucide-react';
+import { BookOpen, ChevronDown, KeyRound, MessageSquare, Code2, Bot, ShieldCheck, Server, Sparkles, Coins } from 'lucide-react';
 
 const GUIDES = [
   {
@@ -12,6 +12,33 @@ const GUIDES = [
       'Введите название ключа и вставьте секрет из личного кабинета провайдера.',
       'Нажмите «Проверить и сохранить» — Nexora выполнит реальный запрос GET /models и покажет результат.',
       'После успешной проверки модели провайдера появятся в выпадающих списках чата.',
+    ],
+  },
+  {
+    id: 'free-keys',
+    icon: Coins,
+    title: 'Бесплатные API-ключи: как получить и подключить',
+    steps: [
+      'Pollinations AI — полностью бесплатно, без ключа и без регистрации: https://pollinations.ai (уже включено в приложении как «openai-fast»).',
+      'Google Gemini — бесплатный тариф в Google AI Studio: https://aistudio.google.com/app/apikey. Без привязки карты.',
+      'Groq — бесплатный тариф (~1000 запросов в день): https://console.groq.com/keys. Ключ начинается с gsk_.',
+      'Cerebras — бесплатный tier на cloud.cerebras.ai (быстрый inference): https://cloud.cerebras.ai/platform/keys.',
+      'SambaNova — бесплатный Tier: https://cloud.sambanova.ai/api-key.',
+      'SiliconFlow (Бесплатная квота): https://cloud.siliconflow.cn/me/apikey.',
+      'OpenRouter — бесплатные модели :free (без оплаты и кредита): https://openrouter.ai/keys.',
+      'Локальные провайдеры (Ollama, LM Studio, vLLM, LocalAI) — без ключа вообще, используют ваше железо.',
+      'Подключение: API Manager → «Подключить» → вставьте ключ → «Проверить и сохранить». Сервер выполнит реальный запрос.',
+    ],
+  },
+  {
+    id: 'pricing',
+    icon: Sparkles,
+    title: 'Тарифы и цены на токены',
+    steps: [
+      'Откройте API Manager → вкладка «Тарифы» — ориентировочные цены за 1 млн токенов (USD, вход/выход) по всем провайдерам.',
+      'Цены приблизительные и могут меняться — всегда сверяйте с официальными тарифами (ссылки на карточках).',
+      'Бесплатные провайдеры помечены зелёной плашкай «Бесплатно» — им нужен только ключ, не оплата.',
+      'В profile (личный кабинет) можно ввести свои цены за токены — счётчик стоимости будет рассчитываться по вашим цифрам.',
     ],
   },
   {

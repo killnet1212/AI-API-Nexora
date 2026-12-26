@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   Home,
@@ -100,38 +100,6 @@ export default function AppLayout() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [setPaletteOpen]);
-
-  /* Масштаб: интерфейс сделан под 100% — при изменении масштаба предупреждаем один раз */
-  const zoomToastAt = useRef(0);
-  const lastZoom = useRef(1);
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const check = () => {
-      const scale = vv.scale || 1;
-      const prev = lastZoom.current;
-      lastZoom.current = scale;
-      if (Math.abs(prev - scale) < 0.01) return;
-      const pct = Math.round(scale * 100);
-      if (Math.abs(pct - 100) >= 5) {
-        const now = Date.now();
-        if (now - zoomToastAt.current > 9000) {
-          zoomToastAt.current = now;
-          notify({
-            title: 'Непропорциональный масштаб',
-            kind: 'info',
-            body: `Масштаб ${pct}% — интерфейс создан для 100% и может выглядеть не так красиво.`,
-          });
-        }
-      }
-    };
-    vv.addEventListener('resize', check);
-    window.addEventListener('resize', check);
-    return () => {
-      vv.removeEventListener('resize', check);
-      window.removeEventListener('resize', check);
-    };
-  }, [notify]);
 
   const ok = health?.ok ?? false;
 

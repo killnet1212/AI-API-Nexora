@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Search, Plus, RefreshCw, ShieldCheck, CheckCircle2, AlertTriangle, XCircle,
   Star, Plug, PlugZap, KeyRound, Trash2, ExternalLink, Database, Settings2,
-  ChevronDown, Check, Eye, EyeOff, Pencil, ArrowUpDown,
+  ChevronDown, Check, Eye, EyeOff, Pencil, ArrowUpDown, Coins, BadgeCheck, Sparkles,
 } from 'lucide-react';
 import { ProviderIcon } from '../components/icons/ProviderIcons';
 import Modal from '../components/ui/Modal';
@@ -12,6 +12,7 @@ import { useUi } from '../lib/store';
 import { usePop } from '../lib/popover';
 import PopoverPanel from '../components/ui/PopoverPanel';
 import type { KeyMasked } from '../lib/types';
+import { PROVIDER_PRICES } from '../lib/providerPrices';
 
 interface ProviderView {
   id: string;
@@ -33,7 +34,7 @@ interface ProviderView {
   error?: string;
 }
 
-type Tab = 'providers' | 'keys';
+type Tab = 'providers' | 'keys' | 'pricing';
 type Filter = 'all' | 'on' | 'off' | 'fav';
 type Sort = 'popular' | 'alpha' | 'connected';
 
@@ -161,6 +162,7 @@ export default function ApiManagerPage() {
             [
               ['providers', 'Провайдеры'],
               ['keys', `Ключи${keys.length ? ` (${keys.length})` : ''}`],
+              ['pricing', 'Тарифы'],
             ] as [Tab, string][]
           ).map(([id, label]) => (
             <button
@@ -345,6 +347,8 @@ export default function ApiManagerPage() {
               </div>
             )}
           </>
+        ) : tab === 'pricing' ? (
+          <PricingTab providers={providers} />
         ) : (
           <KeysTab
             keys={keys}
@@ -970,5 +974,98 @@ function ProviderDetail({
         </div>
       )}
     </Modal>
+  );
+}
+
+/* ================= pricing tab ================= */
+function ProviderPriceRow({ provider }: { provider: ProviderView }) {
+  const price = PROVIDER_PRICES[provider.id];
+  if (!price) return null;
+  const isFree = price.pricingModel === 'free' || price.pricingModel === 'local';
+  return (
+    <div className="nx-card p-4 flex flex-col gap-2.5" style={{ minHeight: 132 }}>
+      <div className="flex items-center gap-2.5">
+        <span
+          className="w-10 h-10 rounded-xl grid place-items-center flex-none"
+          style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid var(--color-line)' }}
+        >
+          <ProviderIcon id={provider.id} size={20} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="font-semibold text-[14px] leading-tight truncate">{provider.name}</div>
+          <div className="text-[11.5px] text-[var(--color-ink-3)] mt-0.5 flex items-center gap-1.5">
+            {isFree ? (
+              <span className="text-[#86efac] flex items-center gap-1"><BadgeCheck size={12} /> {price.pricingModel === 'local' ? 'Локально' : 'Бесплатно'}</span>
+            ) : (
+              <span className="text-[var(--color-ink-2)]">Платный</span>
+            )}
+            {provider.connected && (
+              <span className="inline-flex items-center gap-1 text-[#86efac]">· подключён</span>
+            )}
+          </div>
+        </div>
+      </div>
+      {isFree ? (
+        <div className="text-[12px] text-[var(--color-ink-2)] leading-snug flex-1">{price.note}</div>
+      ) : (
+        <div className="grid grid-cols-2 gap-2 text-[12.5px] flex-1">
+          <div className="rounded-lg border border-[var(--color-line)] px-2.5 py-1.5">
+            <div className="text-[10.5px] uppercase tracking-wide text-[var(--color-ink-3)]">Вход</div>
+            <div className="font-semibold text-[14px]">{price.input !== undefined ? `~$${price.input} / 1M` : 'по тарифу'}</div>
+          </div>
+          <div className="rounded-lg border border-[var(--color-line)] px-2.5 py-1.5">
+            <div className="text-[10.5px] uppercase tracking-wide text-[var(--color-ink-3)]">Выход</div>
+            <div className="font-semibold text-[14px]">{price.output !== undefined ? `~$${price.output} / 1M` : 'по тарифу'}</div>
+          </div>
+        </div>
+      )}
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11.5px] text-[var(--color-ink-3)]">{price.note}</span>
+        {price.freeKeyUrl && (
+          <a className="nx-btn h-7 text-[11.5px] px-2.5 flex-none" href={price.freeKeyUrl} target="_blank" rel="noreferrer">
+            <ExternalLink size={12} /> Бесплатный ключ
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PricingTab({ providers }: { providers: ProviderView[] }) {
+  const withPrice = providers.filter((p) => PROVIDER_PRICES[p.id]);
+  const free = withPrice.filter((p) => {
+    const m = PROVIDER_PRICES[p.id]?.pricingModel;
+    return m === 'free' || m === 'local';
+  });
+  return (
+    <div className="nx-fade-in">
+      <div className="mb-4">
+        <h2 className="text-[19px] font-bold flex items-center gap-2">
+          <Coins size={19} className="text-[var(--accent)]" /> Тарифы провайдеров
+        </h2>
+        <p className="text-[13px] text-[var(--color-ink-2)] mt-1">
+          Ориентировочные цены за 1 млн токенов (USD). Проверяйте актуальные тарифы на официальных сайтах провайдеров.
+          Бесплатные ключи — по ссылкам в карточках.
+        </p>
+      </div>
+
+      <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3 mb-5">
+        {withPrice.map((p) => <ProviderPriceRow key={p.id} provider={p} />)}
+      </div>
+
+      <div className="nx-card p-4 mb-4" style={{ borderColor: 'rgba(34,197,94,0.25)', background: 'rgba(34,197,94,0.05)' }}>
+        <div className="text-[13.5px] font-semibold text-[#86efac] flex items-center gap-2">
+          <Sparkles size={15} /> Бесплатные провайдеры
+        </div>
+        <p className="text-[12.5px] text-[var(--color-ink-2)] mt-1.5">
+          {free.length} из {withPrice.length} провайдеров — бесплатно или локально. Pollinations, Gemini, Groq, Cerebras, SambaNova, SiliconFlow и OpenRouter (модели :free) дают
+          бесплатные ключи без карты. Локальные модели (Ollama, LM Studio, vLLM, LocalAI) не требуют оплаты вообще.
+        </p>
+      </div>
+
+      <p className="text-[11.5px] text-[var(--color-ink-3)]">
+        Цены указаны приблизительно и не являются тарифным планом. Источник — официальная документация (проверено 25.12.2026).
+      </p>
+    </div>
   );
 }

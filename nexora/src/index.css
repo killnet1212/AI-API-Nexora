@@ -33,7 +33,7 @@
   --accent-hover: #ff9b20;
   --accent-2: #ff6a00;
   --accent-soft: rgba(255, 138, 30, 0.14);
-  --sidebar-w: 252px;
+  --sidebar-w: clamp(216px, 16.5vw, 252px);
 }
 
 * {
@@ -1006,4 +1006,141 @@ select:focus-visible,
 .nx-top-toggle:hover {
   color: var(--color-ink);
   background: rgba(255, 255, 255, 0.07);
+}
+
+/* ============ code editor context menu ============ */
+.nx-editor-menu {
+  position: fixed;
+  z-index: 1000;
+  min-width: 210px;
+  padding: 6px;
+  background: #17171c;
+  border: 1px solid rgba(255,255,255,0.10);
+  border-radius: 12px;
+  box-shadow: 0 18px 50px -12px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: nx-pop 0.12s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+.nx-editor-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255,255,255,0.85);
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.1s ease, color 0.1s ease;
+}
+.nx-editor-menu-item:hover:not(:disabled) {
+  background: rgba(255,138,30,0.18);
+  color: #ffb347;
+}
+.nx-editor-menu-item:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.nx-editor-menu-sep {
+  height: 1px;
+  background: rgba(255,255,255,0.08);
+  margin: 4px 2px;
+}
+
+/* ============ animated cat ============ */
+.nx-cat-glow { animation: nx-cat-glow 3.2s ease-in-out infinite; }
+@keyframes nx-cat-glow { 0%,100% { opacity: 0.55; transform: scaleX(0.92); } 50% { opacity: 1; transform: scaleX(1.06); } }
+.nx-cat-body { animation: nx-cat-body 3.2s ease-in-out infinite; transform-origin: 120px 120px; }
+@keyframes nx-cat-body { 0%,100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 1.045); } }
+.nx-cat-belly { animation: nx-cat-belly 3.2s ease-in-out infinite; transform-origin: 122px 108px; }
+@keyframes nx-cat-belly { 0%,100% { transform: scale(1, 1); } 50% { transform: scale(1.02, 1.07); } }
+.nx-cat-head { animation: nx-cat-head 3.2s ease-in-out infinite; transform-origin: 62px 64px; }
+@keyframes nx-cat-head { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-1.4deg); } }
+.nx-cat-tail { animation: nx-cat-tail 3.4s ease-in-out infinite; transform-origin: 42px 118px; }
+@keyframes nx-cat-tail { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(3.4deg); } }
+.nx-cat-zz { animation: nx-cat-zz 2.8s ease-in-out infinite; opacity: 0; }
+.nx-cat-zz-1 { animation-delay: 0s; }
+.nx-cat-zz-2 { animation-delay: 1.35s; }
+@keyframes nx-cat-zz { 0% { opacity: 0; transform: translateY(2px) scale(0.72); } 25% { opacity: 0.95; } 100% { opacity: 0; transform: translateY(-12px) scale(1.18); } }
+.nx-cat-bubble { animation: nx-cat-bubble 4s ease-in-out infinite; }
+@keyframes nx-cat-bubble { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.nx-cat-bulb { animation: nx-cat-bulb 2.1s ease-in-out infinite; transform-origin: 196px 18px; }
+@keyframes nx-cat-bulb { 0%,100% { transform: scale(0.96); filter: brightness(0.85); } 50% { transform: scale(1.05); filter: brightness(1.35); } }
+
+/* ---------- Stability tile: real cat resting on the card ---------- */
+.nx-stat-cat {
+  overflow: visible;
+}
+.nx-stability-cat {
+  position: absolute;
+  right: -8px;
+  bottom: -6px;
+  width: 112px;
+  height: auto;
+  pointer-events: none;
+  z-index: 1;
+}
+/* animation kill-switch (motion toggle in settings) */
+.nx-motion-off .nx-cat-glow,
+.nx-motion-off .nx-cat-body,
+.nx-motion-off .nx-cat-belly,
+.nx-motion-off .nx-cat-head,
+.nx-motion-off .nx-cat-tail,
+.nx-motion-off .nx-cat-zz,
+.nx-motion-off .nx-cat-bubble,
+.nx-motion-off .nx-cat-bulb {
+  animation: none !important;
+}
+
+/* ---------- Zoom-responsive fill ---------- */
+html,
+body,
+#root {
+  min-height: 100dvh;
+}
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Zoom-aware sizing: widgets & buttons scale with the viewport ---------- */
+.nx-stat {
+  padding: clamp(11px, 1.1vw, 16px) clamp(14px, 1.3vw, 18px) clamp(10px, 1vw, 14px);
+}
+.nx-stat-value {
+  font-size: clamp(18px, 1.7vw + 9px, 30px);
+}
+.nx-stat-icon {
+  width: clamp(32px, 2.6vw, 40px);
+  height: clamp(32px, 2.6vw, 40px);
+  border-radius: 11px;
+}
+.nx-stat-label {
+  font-size: clamp(11px, 0.75vw + 6px, 12px);
+}
+.nx-icon-btn {
+  width: clamp(34px, 2.5vw, 38px);
+  height: clamp(34px, 2.5vw, 38px);
+  border-radius: 11px;
+}
+.nx-composer .nx-icon-btn {
+  width: clamp(36px, 2.7vw, 42px);
+  height: clamp(36px, 2.7vw, 42px);
+}
+.nx-tile-label {
+  font-size: clamp(12px, 0.75vw + 6px, 14px);
+}
+.nx-tile-icon {
+  width: clamp(40px, 3.1vw, 46px);
+  height: clamp(40px, 3.1vw, 46px);
+}
+.nx-btn {
+  height: clamp(32px, 2vw, 36px);
+  min-height: 32px;
+  font-size: clamp(12px, 0.8vw + 6px, 13.5px);
 }
