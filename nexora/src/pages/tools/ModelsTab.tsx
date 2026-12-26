@@ -21,7 +21,7 @@ const providersCacheNames: Record<string, string> = {};
 
 const VIEWS = [
   { id: 'models', label: 'Модели' },
-  { id: 'prices', label: 'Цены и API-ключи' },
+  { id: 'prices', label: 'Цены на модели' },
 ] as const;
 
 type View = (typeof VIEWS)[number]['id'];
@@ -184,16 +184,8 @@ export default function ModelsTab() {
 
   return (
     <div className="nx-fade-in">
-      {/* search */}
-      <input
-        className="nx-input w-full h-12 mb-3"
-        placeholder="Поиск модели или провайдеров..."
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-      />
-
-      {/* view toggle */}
-      <div className="flex flex-wrap items-center gap-2 mb-3">
+      {/* view toggle + filters */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div className="flex items-center p-1 rounded-xl border border-[var(--color-line)] bg-[rgba(255,255,255,0.03)]">
           {VIEWS.map((v) => (
             <button
@@ -210,7 +202,7 @@ export default function ModelsTab() {
           ))}
         </div>
 
-        <div className="flex items-center gap-2 ml-auto">
+        <div className="flex items-center gap-2">
           {view === 'models' && (
             <>
               <button className={`nx-chip ${onlyMine ? 'active' : ''}`} onClick={() => setOnlyMine((v) => !v)}>
@@ -232,6 +224,14 @@ export default function ModelsTab() {
           </button>
         </div>
       </div>
+
+      {/* search */}
+      <input
+        className="nx-input w-full h-12 mb-4"
+        placeholder="Поиск модели или провайдеров..."
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+      />
 
       {view === 'models' ? (
         <>

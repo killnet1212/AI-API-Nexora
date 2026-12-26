@@ -244,7 +244,7 @@ export default function HomePage() {
       {/* ---------- content ---------- */}
       <div className="flex-1 overflow-y-auto pl-[46px] pr-[30px] pb-6">
         {/* hero */}
-        <div className="relative flex items-center gap-8 pt-2 pb-[26px]">
+        <div className="relative flex items-center gap-6 pt-1 pb-[18px]">
           <div className="min-w-0 relative max-w-[62%]">
             <div
               className="inline-flex items-center gap-2.5 h-9 px-4 rounded-full text-[13.5px] font-semibold mb-5"
@@ -256,7 +256,7 @@ export default function HomePage() {
             >
               <Sparkles size={14} style={{ color: 'var(--accent)' }} /> Добро пожаловать!
             </div>
-            <h1 className="text-[56px] leading-[1.05] font-extrabold tracking-[-0.025em]">
+            <h1 className="text-[44px] leading-[1.05] font-extrabold tracking-[-0.025em]">
               Привет,{' '}
               <span
                 style={{
@@ -269,13 +269,13 @@ export default function HomePage() {
                 {name}!
               </span>
             </h1>
-            <p className="text-[17px] text-[var(--color-ink-2)] mt-3">Ваш личный помощник для работы с ИИ</p>
+            <p className="text-[15.5px] text-[var(--color-ink-2)] mt-2">Ваш личный помощник для работы с ИИ</p>
           </div>
-          <ClaudeMark size={280} className="ml-auto" />
+          <ClaudeMark size={148} className="ml-auto" />
         </div>
 
         {/* ---------- stats ---------- */}
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-[18px] mb-[26px]">
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-[16px] mb-[18px]">
           <div className="nx-stat">
             <div className="flex items-center gap-3">
               <span className="nx-stat-icon" style={{ background: 'rgba(167,139,250,0.13)', color: PURPLE }}>

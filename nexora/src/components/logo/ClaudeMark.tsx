@@ -1,32 +1,46 @@
 /**
  * ClaudeMark — логотип Claude на бренд-дизайн сайта: солнечная оранжевая звезда.
  * 8 глубоких лепестков с градиентом, яркий центр с сиянием — статично.
+ * Опционально показывает слово "Claude" (serif) правее звезды.
  */
-export default function ClaudeMark({ size = 300, className = '' }: { size?: number; className?: string }) {
+export default function ClaudeMark({
+  size = 300,
+  className = '',
+  label = true,
+}: {
+  size?: number;
+  className?: string;
+  label?: boolean;
+}) {
   return (
     <div
       className={`relative shrink-0 select-none pointer-events-none ${className}`}
-      style={{ width: size, height: size }}
+      style={{ width: label ? size + size * 0.78 : size, height: size }}
       aria-label="Claude"
       role="img"
     >
-      {/* ambient glow (static) */}
+      {/* ambient glow (static, behind the sun) */}
       <div
         style={{
           position: 'absolute',
-          inset: '-4%',
+          left: 0,
+          top: 0,
+          width: size,
+          height: size,
           background:
             'radial-gradient(circle at 50% 50%, rgba(255,158,60,0.42), rgba(255,158,60,0.12) 50%, transparent 74%)',
-          filter: 'blur(28px)',
+          filter: 'blur(26px)',
           pointerEvents: 'none',
         }}
       />
       <svg
         viewBox="0 0 100 100"
         style={{
-          position: 'relative',
-          width: '100%',
-          height: '100%',
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width: size,
+          height: size,
           overflow: 'visible',
           filter: 'drop-shadow(0 18px 34px rgba(0,0,0,0.55))',
         }}
@@ -94,6 +108,26 @@ export default function ClaudeMark({ size = 300, className = '' }: { size?: numb
         <circle cx="50" cy="50" r="11.2" fill="none" stroke="#ffffff" strokeOpacity="0.45" strokeWidth="1.1" />
         <circle cx="50" cy="50" r="2.6" fill="#fffefb" />
       </svg>
+
+      {label && (
+        <span
+          style={{
+            position: 'absolute',
+            top: '50%',
+            left: size + size * 0.14,
+            transform: 'translateY(-50%)',
+            whiteSpace: 'nowrap',
+            fontFamily: "Georgia, 'Times New Roman', serif",
+            fontSize: size * 0.34,
+            fontWeight: 500,
+            letterSpacing: '0.015em',
+            color: '#f2ede6',
+            textShadow: '0 2px 18px rgba(0,0,0,0.5)',
+          }}
+        >
+          Claude
+        </span>
+      )}
     </div>
   );
 }

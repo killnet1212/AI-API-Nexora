@@ -506,28 +506,28 @@ function ToggleButton({ active, title, onClick, icon: Icon }: { active: boolean;
 
 function EmptyState({ name, onAction }: { name: string; onAction: (a: any) => void }) {
   return (
-    <div className="relative left-[-10px] flex flex-col items-center justify-center text-center min-h-[100%] py-6 nx-fade-in">
-      <Logo3D size={280} />
-      <h2 className="text-[clamp(40px,4.6vw,60px)] leading-[1.1] font-extrabold tracking-tight mt-[22px]">
+    <div className="relative left-[-10px] flex flex-col items-center justify-center text-center min-h-[100%] py-4 nx-fade-in">
+      <Logo3D size={160} />
+      <h2 className="text-[clamp(28px,3vw,38px)] leading-[1.1] font-extrabold tracking-tight mt-2">
         Nexora <span style={{ color: 'var(--accent)' }}>AI</span>
       </h2>
-      <p className="text-[clamp(15px,1.5vw,25px)] leading-[1.25] text-[var(--color-ink-2)] mt-1.5">Ваш ИИ-помощник. Задавайте вопросы.</p>
+      <p className="text-[clamp(14px,1.4vw,20px)] leading-[1.25] text-[var(--color-ink-2)] mt-1">Ваш ИИ-помощник. Задавайте вопросы.</p>
 
-      <div className="relative left-[-10px] flex flex-wrap justify-center gap-[16px] mt-[34px] w-full max-w-[1190px] px-4">
+      <div className="relative left-[-10px] flex flex-wrap justify-center gap-[14px] mt-[22px] w-full max-w-[1100px] px-4">
         {ACTIONS.map((a) => (
           <button
             key={a.label}
             onClick={() => onAction(a)}
-            className="group flex items-center justify-center gap-[14px] h-[64px] px-4 rounded-[24px] border border-[var(--color-line)] bg-[rgba(255,255,255,0.03)] hover:bg-[rgba(255,255,255,0.07)] hover:border-[rgba(255,138,30,0.4)] transition-all hover:-translate-y-0.5 flex-none min-w-0"
+            className="group flex items-center justify-center gap-[12px] h-[54px] px-4 rounded-[20px] border border-[var(--color-line)] bg-[rgba(255,255,255,0.03)] hover:bg-[rgba(255,255,255,0.07)] hover:border-[rgba(255,138,30,0.4)] transition-all hover:-translate-y-0.5 flex-none min-w-0"
             style={{ width: `min(${a.width}px, 100%)`, boxShadow: '0 10px 30px -18px rgba(0,0,0,0.9)' }}
           >
             <a.icon
-              size={36}
+              size={30}
               strokeWidth={a.label === 'Объяснить концепт' ? 3.2 : 2.1}
               fill={a.label === 'Обработать файл' || a.label === 'Доступ к инструментам' ? 'currentColor' : 'none'}
               className="text-[var(--accent)] flex-none"
             />
-            <span className="text-[17px] font-medium whitespace-nowrap">{a.label}</span>
+            <span className="text-[15.5px] font-medium whitespace-nowrap">{a.label}</span>
           </button>
         ))}
       </div>

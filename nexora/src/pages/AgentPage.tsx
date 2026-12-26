@@ -462,35 +462,35 @@ export default function AgentPage() {
         <div className="max-w-[880px] mx-auto">
           {!thread || (thread.messages.length === 0 && !busy) ? (
             <div className="relative flex flex-col items-center justify-center text-center min-h-[100%] py-6 nx-fade-in">
-              <Logo3D size={220} />
-              <h2 className="text-[clamp(34px,4vw,46px)] leading-[1.12] font-extrabold tracking-tight mt-3">
+              <Logo3D size={168} />
+              <h2 className="text-[clamp(28px,3.2vw,36px)] leading-[1.12] font-extrabold tracking-tight mt-2">
                 Универсальный <span style={{ color: 'var(--accent)' }}>агент</span>
               </h2>
-              <p className="text-[clamp(14px,1.5vw,19px)] leading-[1.3] text-[var(--color-ink-2)] mt-2 max-w-[520px] min-w-0">
+              <p className="text-[clamp(13px,1.4vw,17px)] leading-[1.3] text-[var(--color-ink-2)] mt-1.5 max-w-[480px] min-w-0">
                 Поручайте задачи целиком: агент читает и пишет файлы, запускает команды и использует вашу память.
               </p>
-              <div className="grid sm:grid-cols-3 gap-3.5 mt-6 w-full max-w-[660px] min-w-0">
+              <div className="grid sm:grid-cols-3 gap-3 mt-4 w-full max-w-[600px] min-w-0">
                 {[
                   { icon: FolderTree, t: 'Файлы', d: 'Читает и пишет рабочую область' },
                   { icon: Terminal, t: 'Команды', d: 'Запуск с вашим подтверждением' },
                   { icon: Brain, t: 'Память', d: 'Учитывает сохранённые факты' },
                 ].map((c) => (
-                  <div key={c.t} className="nx-card p-4 text-left">
-                    <c.icon size={19} className="text-[var(--accent)]" />
-                    <div className="font-semibold text-[14px] mt-2.5">{c.t}</div>
-                    <div className="text-[12.5px] text-[var(--color-ink-2)] mt-0.5">{c.d}</div>
+                  <div key={c.t} className="nx-card p-3 text-left">
+                    <c.icon size={18} className="text-[var(--accent)]" />
+                    <div className="font-semibold text-[13.5px] mt-2">{c.t}</div>
+                    <div className="text-[12px] text-[var(--color-ink-2)] mt-0.5">{c.d}</div>
                   </div>
                 ))}
               </div>
-              <div className="relative flex flex-wrap justify-center gap-[14px] mt-6 w-full max-w-[860px] px-4">
+              <div className="relative flex flex-wrap justify-center gap-3 mt-4 w-full max-w-[820px] px-4">
                 {[
-                  { t: 'Проверь структуру моего проекта', w: 320 },
-                  { t: 'Создай HTML-страницу в рабочей области', w: 340 },
-                  { t: 'Объясни, что в памяти', w: 240 },
+                  { t: 'Проверь структуру моего проекта', w: 300 },
+                  { t: 'Создай HTML-страницу в рабочей области', w: 320 },
+                  { t: 'Объясни, что в памяти', w: 230 },
                 ].map((c) => (
                   <button
                     key={c.t}
-                    className="nx-chip h-11 px-4 flex-none min-w-0"
+                    className="nx-chip h-10 px-4 flex-none min-w-0"
                     style={{ width: `min(${c.w}px, 100%)` }}
                     onClick={() => {
                       setDraft(c.t);
