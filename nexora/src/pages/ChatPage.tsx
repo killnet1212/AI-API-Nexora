@@ -5,7 +5,7 @@ import {
   LayoutGrid, Server, Brain, Database, Copy, RotateCcw, Square, Code2,
   BarChart3, AlertCircle, User, Zap,
 } from 'lucide-react';
-import { Logo3D, LogoMark } from '../components/logo/NexoraLogo';
+import { Logo3D, LogoAvatar } from '../components/logo/NexoraLogo';
 import ModelPicker, { fetchModels } from '../components/chat/ModelPicker';
 import { Avatar } from '../components/layout/TopBarActions';
 import { useChats, useLibrary, useUi, useProfile, useGen } from '../lib/store';
@@ -13,6 +13,7 @@ import { streamChat, apiGet } from '../lib/api';
 import { usePop } from '../lib/popover';
 import PopoverPanel from '../components/ui/PopoverPanel';
 import { mdToHtml } from '../lib/md';
+import { SendButton, StopButton } from '../components/ui/SendButton';
 
 const ACTIONS = [
   { label: 'Написать код', icon: Code2, fill: 'Напиши код: ', width: 243 },
@@ -59,6 +60,7 @@ export default function ChatPage() {
   const gen = useGen((st) => st.gen);
   const setGen = useGen((st) => st.setGen);
 
+  const [autosend, setAutosend] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -80,6 +82,18 @@ export default function ChatPage() {
       setDraft(prefill);
       setTimeout(() => inputRef.current?.focus(), 60);
     }
+    // Запрос с главной страницы — автоматически отправить в чат (баг: раньше не отправлялся)
+    const rawAuto = sessionStorage.getItem('nexora:autosend');
+    if (rawAuto) {
+      sessionStorage.removeItem('nexora:autosend');
+      try {
+        const { threadId, content } = JSON.parse(rawAuto);
+        if (content) {
+          if (threadId) useChats.getState().setActive(threadId);
+          setAutosend(content);
+        }
+      } catch { /* ignore */ }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -90,6 +104,15 @@ export default function ChatPage() {
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [thread?.messages.length, streaming?.text]);
+
+  // Авто-отправка запроса, ушедшего с главной страницы
+  useEffect(() => {
+    if (!autosend) return;
+    setAutosend(null);
+    const t = setTimeout(() => send(autosend), 120);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autosend]);
 
   const stop = useCallback(() => {
     abortRef.current?.abort();
@@ -249,23 +272,6 @@ export default function ChatPage() {
             <ChevronDown size={18} className={`text-[var(--color-ink-3)] transition-transform ${histPop.isOpen ? 'rotate-180' : ''}`} />
           </button>
 
-          {/* Model picker sits at the top of the chat */}
-          <div className="relative z-10">
-            <ModelPicker
-              value={model}
-              onChange={(m) => {
-                setModel(m);
-                setDefaultModel(m);
-                if (thread) {
-                  useChats.setState((s) => ({
-                    threads: s.threads.map((t) => (t.id === thread.id ? { ...t, model: m } : t)),
-                  }));
-                }
-              }}
-              align="bottom"
-              compact
-            />
-          </div>
 
           {histPop.isOpen && (
             <PopoverPanel
@@ -456,29 +462,27 @@ export default function ChatPage() {
             <ToggleButton active={useMemory} title={useMemory ? 'Память подключена к ответам' : 'Память отключена'} onClick={() => setUseMemory(!useMemory)} icon={Database} />
 
             <div className="w-px h-10 bg-[rgba(255,255,255,0.28)] mx-1.5 self-center flex-none" />
+            <div className="self-center flex-none">
+              <ModelPicker
+                value={model}
+                onChange={(m) => {
+                  setModel(m);
+                  setDefaultModel(m);
+                  if (thread) {
+                    useChats.setState((s) => ({
+                      threads: s.threads.map((t) => (t.id === thread.id ? { ...t, model: m } : t)),
+                    }));
+                  }
+                }}
+                align="top"
+                compact
+              />
+            </div>
 
             {streaming ? (
-              <button
-                className="w-[64px] h-[60px] rounded-[20px] grid place-items-center flex-none self-center border border-[var(--color-line-strong)] bg-[rgba(255,255,255,0.06)]"
-                onClick={stop}
-                title="Остановить"
-              >
-                <Square size={16} fill="currentColor" />
-              </button>
+              <StopButton onClick={stop} />
             ) : (
-              <button
-                className="w-[64px] h-[60px] rounded-[20px] grid place-items-center transition-transform hover:scale-105 active:scale-95 flex-none self-center disabled:opacity-100"
-                style={{
-                  background: 'linear-gradient(135deg, #ff9a2e, #ff7a00)',
-                  color: '#fff',
-                  boxShadow: '0 10px 26px -10px rgba(255,122,26,0.85)',
-                }}
-                onClick={() => send()}
-                disabled={!draft.trim()}
-                aria-label="Отправить"
-              >
-                <Send size={20} />
-              </button>
+              <SendButton onClick={() => send()} disabled={!draft.trim()} />
             )}
           </div>
       </div>
@@ -490,17 +494,12 @@ export default function ChatPage() {
 function ToggleButton({ active, title, onClick, icon: Icon }: { active: boolean; title: string; onClick: () => void; icon: any }) {
   return (
     <button
-      className="nx-icon-btn self-center transition-all duration-150"
+      className={`nx-glow-btn self-center ${active ? 'is-on' : ''}`}
       title={title}
       aria-pressed={active}
       onClick={onClick}
-      style={
-        active
-          ? { background: 'rgba(255,138,30,0.16)', color: 'var(--accent)', borderColor: 'rgba(255,138,30,0.45)', boxShadow: '0 0 14px rgba(255,138,30,0.2)' }
-          : { color: 'var(--color-ink-3)', opacity: 0.6 }
-      }
     >
-      <Icon size={20} />
+      <Icon size={22} strokeWidth={2.2} />
     </button>
   );
 }
@@ -510,7 +509,7 @@ function ToggleButton({ active, title, onClick, icon: Icon }: { active: boolean;
 function EmptyState({ name, onAction }: { name: string; onAction: (a: any) => void }) {
   return (
     <div className="relative left-[-10px] flex flex-col items-center justify-center text-center pt-[100px] pb-10 nx-fade-in">
-      <Logo3D size={218} imageHeight={132} withOrbit={false} image="/nexora-reference-n.png" className="relative left-[2px] top-[-1px]" />
+      <Logo3D size={236} className="relative left-[2px] top-[-1px]" />
       <h2 className="text-[60px] leading-[1.1] font-extrabold tracking-tight mt-[26px]">
         Nexora <span style={{ color: 'var(--accent)' }}>AI</span>
       </h2>
@@ -584,17 +583,7 @@ function Message({
   return (
     <div className={`flex gap-3.5 nx-fade-in ${isMe ? 'flex-row-reverse' : ''}`}>
       <div className="flex-none pt-0.5">
-        {isMe ? <Avatar size={34} /> : (
-          <span
-            className="w-[34px] h-[34px] rounded-full grid place-items-center"
-            style={{
-              background: 'linear-gradient(135deg, rgba(255,154,46,0.25), rgba(255,106,0,0.15))',
-              border: '1px solid rgba(255,138,30,0.4)',
-            }}
-          >
-            <LogoMark size={22} />
-          </span>
-        )}
+        {isMe ? <Avatar size={34} /> : <LogoAvatar size={34} />}
       </div>
       <div className={`min-w-0 max-w-[78%] ${isMe ? 'items-end' : ''}`}>
         <div className={`flex items-center gap-2 mb-1.5 text-[11.5px] text-[var(--color-ink-3)] ${isMe ? 'justify-end' : ''}`}>

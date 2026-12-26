@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
-  User, BarChart3, Wallet, Cpu, History, Palette, Settings2, Camera, Trash2, Save,
+  User, BarChart3, Wallet, Cpu, History, Palette, Settings2, Camera, Trash2, Save, Sparkles,
 } from 'lucide-react';
 import Modal from '../ui/Modal';
 import { useProfile, useChats, useUi } from '../../lib/store';
-import { apiGet } from '../../lib/api';
+import { apiGet, apiSend } from '../../lib/api';
+import { AVATAR_PRESETS, BG_PRESETS } from '../../lib/presets';
 import type { LogRow } from '../../lib/types';
 
 interface Stats {
@@ -116,6 +117,8 @@ export default function ProfileModal() {
 /* ---------------- tabs ---------------- */
 
 function ProfileTab({ p, toast }: { p: any; toast: (t: string, k?: any) => void }) {
+  const [genPrompt, setGenPrompt] = useState('');
+  const [genBusy, setGenBusy] = useState(false);
   const onAvatar = (file?: File) => {
     if (!file) return;
     if (file.size > 700_000) {
@@ -129,6 +132,23 @@ function ProfileTab({ p, toast }: { p: any; toast: (t: string, k?: any) => void 
     };
     r.readAsDataURL(file);
   };
+  const generate = async () => {
+    setGenBusy(true);
+    try {
+      const r = await apiSend<{ image?: string; error?: string }>('/api/avatar/generate', 'POST', { prompt: genPrompt.trim() });
+      if (r.image) {
+        p.setAvatar(r.image);
+        setGenPrompt('');
+        toast('Аватар сгенерирован ИИ', 'ok');
+      } else {
+        toast(r.error || 'Не удалось сгенерировать аватар', 'error');
+      }
+    } catch (e: any) {
+      toast(e.message || 'Не удалось сгенерировать аватар', 'error');
+    } finally {
+      setGenBusy(false);
+    }
+  };
   return (
     <div className="space-y-6">
       <div>
@@ -136,22 +156,62 @@ function ProfileTab({ p, toast }: { p: any; toast: (t: string, k?: any) => void 
         <p className="text-[13px] text-[var(--color-ink-2)] mt-0.5">Ваши личные данные — хранятся только на этом устройстве.</p>
       </div>
       <div className="flex items-center gap-5">
-        <label className="relative group cursor-pointer">
+        <label className="relative group cursor-pointer flex-none">
           <AvatarBig src={p.avatar} name={p.name} />
           <span className="absolute inset-0 rounded-full bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity grid place-items-center text-white">
             <Camera size={22} />
           </span>
           <input type="file" accept="image/*" className="hidden" onChange={(e) => onAvatar(e.target.files?.[0])} />
         </label>
-        <div className="space-y-2">
-          <button className="nx-btn" onClick={() => (document.querySelector('input[type=file]') as HTMLInputElement)?.click()}>
-            Загрузить аватар
-          </button>
-          {p.avatar && (
-            <button className="nx-btn nx-btn-ghost text-[var(--color-err)]" onClick={() => p.setAvatar(null)}>
-              <Trash2 size={14} /> Убрать
+        <div className="flex-1 min-w-0 space-y-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button className="nx-btn" onClick={() => (document.querySelector('input[type=file]') as HTMLInputElement)?.click()}>
+              Загрузить аватар
             </button>
-          )}
+            {p.avatar && (
+              <button className="nx-btn nx-btn-ghost text-[var(--color-err)]" onClick={() => p.setAvatar(null)}>
+                <Trash2 size={14} /> Убрать
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              className="nx-input"
+              placeholder="Опишите аватар для ИИ (необязательно)"
+              value={genPrompt}
+              maxLength={120}
+              onChange={(e) => setGenPrompt(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && !genBusy && generate()}
+            />
+            <button className="nx-btn nx-btn-primary flex-none" onClick={generate} disabled={genBusy}>
+              <Sparkles size={14} /> {genBusy ? 'Генерируется…' : 'Сгенерировать ИИ'}
+            </button>
+          </div>
+          <p className="text-[11.5px] text-[var(--color-ink-3)]">
+            Сгенерируйте аватар по описанию или выберите встроенный (AI-генерация) ниже.
+          </p>
+        </div>
+      </div>
+      <div>
+        <div className="text-[13px] font-medium mb-2.5">Встроенные AI-аватарки</div>
+        <div className="flex gap-3 flex-wrap">
+          {AVATAR_PRESETS.map((preset) => {
+            const active = p.avatar === preset.src;
+            return (
+              <button
+                key={preset.id}
+                title={preset.label}
+                onClick={() => p.setAvatar(preset.src)}
+                className="relative w-14 h-14 rounded-full overflow-hidden transition-transform hover:scale-105 flex-none"
+                style={{
+                  boxShadow: active ? `0 0 0 3px var(--accent), 0 10px 24px -10px rgba(0,0,0,0.7)` : '0 6px 16px -8px rgba(0,0,0,0.7)',
+                  border: '2px solid ' + (active ? 'var(--accent)' : 'transparent'),
+                }}
+              >
+                <img src={preset.src} alt={preset.label} className="w-full h-full object-cover" draggable={false} />
+              </button>
+            );
+          })}
         </div>
       </div>
       <div className="grid grid-cols-2 gap-4">
@@ -368,6 +428,38 @@ function AppearanceTab({ p }: { p: any }) {
         </div>
         <button className={`nx-switch ${p.compact ? 'on' : ''}`} onClick={() => p.setCompact(!p.compact)} aria-label="Компактный режим" />
       </div>
+      <div>
+        <div className="text-[13px] font-medium mb-2.5">Фон личного кабинета</div>
+        <div className="grid grid-cols-2 gap-2.5">
+          {BG_PRESETS.map((preset) => {
+            const active = p.bg === preset.src;
+            return (
+              <button
+                key={preset.id}
+                title={preset.label}
+                onClick={() => p.setBg(active ? null : preset.src)}
+                className="relative h-[74px] rounded-xl overflow-hidden transition-transform hover:scale-[1.02]"
+                style={{
+                  boxShadow: active ? `0 0 0 2px var(--accent), 0 10px 22px -12px rgba(0,0,0,0.8)` : '0 0 0 1px var(--color-line)',
+                  border: '1px solid ' + (active ? 'var(--accent)' : 'var(--color-line)'),
+                }}
+              >
+                <img src={preset.src} alt={preset.label} className="absolute inset-0 w-full h-full object-cover" draggable={false} />
+                <span className="absolute inset-x-0 bottom-0 text-[10.5px] font-semibold text-white/90 text-left px-2 py-1" style={{ background: 'linear-gradient(180deg, transparent, rgba(0,0,0,0.75))' }}>
+                  {preset.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <button
+          className="nx-btn nx-btn-ghost mt-3"
+          onClick={() => p.setBg(null)}
+          disabled={!p.bg}
+        >
+          <Trash2 size={13} /> Сбросить фон
+        </button>
+      </div>
       <div className="text-[12.5px] text-[var(--color-ink-3)]">
         Тема интерфейса — единая тёмная (Deep Black) в стиле Nexora AI.
       </div>
@@ -403,6 +495,7 @@ function AccountTab({ p, toast }: { p: any; toast: (t: string, k?: any) => void 
             p.setName('KILL No');
             p.setNickname('killno');
             p.setAvatar(null);
+            p.setBg(null);
             toast('Личные данные сброшены', 'ok');
           }}
         >

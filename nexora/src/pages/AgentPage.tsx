@@ -5,10 +5,11 @@ import {
   AlertTriangle, FolderTree, FileText, Terminal, Brain, Flag, MessageSquare,
 } from 'lucide-react';
 import ModelPicker from '../components/chat/ModelPicker';
-import { Logo3D, LogoMark } from '../components/logo/NexoraLogo';
+import { Logo3D, LogoAvatar } from '../components/logo/NexoraLogo';
 import { useChats, useLibrary, useUi } from '../lib/store';
 import { apiGet, apiSend, streamChat } from '../lib/api';
 import { mdToHtml } from '../lib/md';
+import { SendButton, StopButton } from '../components/ui/SendButton';
 import { PROVIDERS, guessProviderByModel } from '../lib/providers';
 import { invalidateModels } from '../components/chat/ModelPicker';
 
@@ -97,6 +98,8 @@ export default function AgentPage() {
   const [model, setModel] = useState(defaultModel);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+  const stopRef = useRef(false);
   const [steps, setSteps] = useState<Step[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [pendingCmd, setPendingCmd] = useState<{ cmd: string; id: string } | null>(null);
@@ -219,6 +222,7 @@ export default function AgentPage() {
     setDraft('');
     setBusy(true);
     setSteps([]);
+    stopRef.current = false;
 
     const history = [...t.messages, userMsg];
 
@@ -226,6 +230,7 @@ export default function AgentPage() {
       const asstId = Math.random().toString(36).slice(2);
       let acc = '';
       const ac = new AbortController();
+      abortRef.current = ac;
       await streamChat(
         {
           model,
@@ -252,6 +257,7 @@ export default function AgentPage() {
         },
         ac.signal,
       );
+      abortRef.current = null;
       setBusy(false);
       return;
     }
@@ -271,7 +277,7 @@ export default function AgentPage() {
     let finalText = '';
     let done = false;
 
-    for (let iter = 0; iter < 8 && !done; iter++) {
+    for (let iter = 0; iter < 8 && !done && !stopRef.current; iter++) {
       const stepId = Math.random().toString(36).slice(2);
       try {
         const r = await apiSend<{ content: string; toolCalls?: { id: string; name: string; args: any }[]; error?: string; note?: string }>(
@@ -313,6 +319,14 @@ export default function AgentPage() {
       }
     }
 
+    if (stopRef.current) {
+      // Пользователь остановил агента — не добавляем пустой ответ
+      abortRef.current = null;
+      setBusy(false);
+      stopRef.current = false;
+      return;
+    }
+
     if (!done) finalText = 'Достигнут лимит шагов (8). Уточните задачу и продолжите.';
 
     useChats.getState().addMessage(tid, {
@@ -322,6 +336,18 @@ export default function AgentPage() {
       ts: Date.now(),
       model,
     });
+    abortRef.current = null;
+    setBusy(false);
+    stopRef.current = false;
+  };
+
+  const stop = () => {
+    stopRef.current = true;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    pendResolve.current?.(false);
+    pendResolve.current = null;
+    setPendingCmd(null);
     setBusy(false);
   };
 
@@ -436,7 +462,7 @@ export default function AgentPage() {
         <div className="max-w-[880px] mx-auto">
           {!thread || (thread.messages.length === 0 && !busy) ? (
             <div className="flex flex-col items-center justify-center text-center pt-6 pb-10 nx-fade-in">
-              <Logo3D size={210} />
+              <Logo3D size={226} />
               <h2 className="text-[34px] font-extrabold tracking-tight mt-2">
                 Универсальный <span style={{ color: 'var(--accent)' }}>агент</span>
               </h2>
@@ -475,20 +501,16 @@ export default function AgentPage() {
             <div className="py-6 space-y-5">
               {thread.messages.map((m) => (
                 <div key={m.id} className={`flex gap-3.5 ${m.role === 'user' ? 'flex-row-reverse' : ''}`}>
-                  <span
-                    className="w-[34px] h-[34px] rounded-full grid place-items-center flex-none"
-                    style={
-                      m.role === 'user'
-                        ? { background: 'linear-gradient(135deg,#3a3a42,#17171b)', border: '1px solid var(--color-line-strong)' }
-                        : { background: 'linear-gradient(135deg, rgba(255,154,46,0.25), rgba(255,106,0,0.15))', border: '1px solid rgba(255,138,30,0.4)' }
-                    }
-                  >
-                    {m.role === 'user' ? (
+                  {m.role === 'user' ? (
+                    <span
+                      className="w-[34px] h-[34px] rounded-full grid place-items-center flex-none"
+                      style={{ background: 'linear-gradient(135deg,#3a3a42,#17171b)', border: '1px solid var(--color-line-strong)' }}
+                    >
                       <span className="text-[13px] font-bold">ВЫ</span>
-                    ) : (
-                      <LogoMark size={22} />
-                    )}
-                  </span>
+                    </span>
+                  ) : (
+                    <LogoAvatar size={34} />
+                  )}
                   <div className={`min-w-0 max-w-[80%] ${m.role === 'user' ? 'items-end' : ''}`}>
                     <div className={`rounded-2xl px-4 py-3 text-[14.5px] leading-relaxed break-words ${m.role === 'user' ? 'nx-bubble-user' : 'nx-bubble-ai'} ${m.error ? 'border-[rgba(239,68,68,0.4)]' : ''}`}>
                       {m.role === 'user' ? (
@@ -516,12 +538,7 @@ export default function AgentPage() {
 
               {busy && (
                 <div className="flex gap-3.5">
-                  <span
-                    className="w-[34px] h-[34px] rounded-full grid place-items-center flex-none"
-                    style={{ background: 'linear-gradient(135deg, rgba(255,154,46,0.25), rgba(255,106,0,0.15))', border: '1px solid rgba(255,138,30,0.4)' }}
-                  >
-                    <LogoMark size={22} />
-                  </span>
+                  <LogoAvatar size={34} />
                   <div className="nx-bubble-ai rounded-2xl px-4 py-3.5 flex gap-1.5 items-center">
                     <span className="nx-typing-dot" />
                     <span className="nx-typing-dot" />
@@ -571,8 +588,8 @@ export default function AgentPage() {
             boxShadow: '0 0 0 1px rgba(255,138,30,0.12), 0 24px 60px -35px rgba(0,0,0,0.9)',
           }}
         >
-          <div className="w-9 h-9 rounded-lg grid place-items-center flex-none self-center">
-            <LogoMark size={28} />
+          <div className="flex-none self-center">
+            <LogoAvatar size={38} />
           </div>
           <textarea
             ref={inputRef}
@@ -596,22 +613,9 @@ export default function AgentPage() {
             <ModelPicker value={model} onChange={(m) => { setModel(m); setDefaultModel(m); }} align="top" compact />
           </div>
           {busy ? (
-            <button
-              className="w-[64px] h-[60px] rounded-[20px] grid place-items-center flex-none self-center border border-[var(--color-line-strong)] bg-[rgba(255,255,255,0.06)]"
-              onClick={() => window.location.reload()}
-              title="Остановить"
-            >
-              <Square size={16} fill="currentColor" />
-            </button>
+            <StopButton onClick={stop} />
           ) : (
-            <button
-              className="w-[64px] h-[60px] rounded-[20px] grid place-items-center transition-transform hover:scale-105 active:scale-95 flex-none self-center disabled:opacity-40"
-              style={{ background: 'linear-gradient(135deg, #ff9a2e, #ff7a00)', color: '#fff', boxShadow: '0 10px 26px -10px rgba(255,122,26,0.85)' }}
-              onClick={send}
-              disabled={!draft.trim()}
-            >
-              <Send size={20} />
-            </button>
+            <SendButton onClick={send} disabled={!draft.trim()} />
           )}
         </div>
         <div className="max-w-[880px] mx-auto text-center text-[11.5px] text-[var(--color-ink-3)] mt-2.5">

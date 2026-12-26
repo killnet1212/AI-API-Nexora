@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Search, Plus, Trash2, RefreshCw, Database } from 'lucide-react';
+import { Search, Plus, Trash2, RefreshCw, Database, BadgeCheck, ExternalLink, Wallet } from 'lucide-react';
 import { ProviderIcon } from '../../components/icons/ProviderIcons';
 import { apiGet, apiSend } from '../../lib/api';
 import { invalidateModels } from '../../components/chat/ModelPicker';
 import { useUi } from '../../lib/store';
+import { PROVIDER_PRICES } from '../../lib/providerPrices';
 
 interface PView {
   id: string;
@@ -12,6 +13,76 @@ interface PView {
   fetched: string[];
   modelsSource?: string;
   connected: boolean;
+}
+
+const providersCacheNames: Record<string, string> = {};
+
+function PriceSection() {
+  const rows = Object.entries(PROVIDER_PRICES);
+  return (
+    <div className="mt-8 max-w-none">
+      <div className="flex items-center gap-2.5 mb-3">
+        <span className="w-9 h-9 rounded-xl grid place-items-center flex-none" style={{ background: 'rgba(255,138,30,0.12)', border: '1px solid rgba(255,138,30,0.3)', color: 'var(--accent)' }}>
+          <Wallet size={17} />
+        </span>
+        <div>
+          <h3 className="text-[15px] font-bold leading-tight">Цены на API-ключи</h3>
+          <p className="text-[11.5px] text-[var(--color-ink-3)] mt-0.5">Входные и выходные токены · ориентировочно</p>
+        </div>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+        {rows.map(([id, price]) => {
+          const keyless = price.pricingModel === 'free' || price.pricingModel === 'local';
+          const name = providersCacheNames[id] || id;
+          return (
+            <div key={id} className="nx-card p-3.5">
+              <div className="flex items-center gap-2.5">
+                <span className="w-8 h-8 rounded-lg grid place-items-center flex-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid var(--color-line)' }}>
+                  <ProviderIcon id={id} size={16} />
+                </span>
+                <span className="font-semibold text-[13.5px] truncate">{name}</span>
+                {keyless ? (
+                  <span className="ml-auto nx-badge flex-none" style={{ background: 'rgba(34,197,94,0.12)', color: '#86efac' }}>
+                    <BadgeCheck size={11} /> {price.pricingModel === 'local' ? 'Локально' : 'Бесплатно'}
+                  </span>
+                ) : (
+                  <span className="ml-auto text-[11px] text-[var(--color-ink-3)]">Платно</span>
+                )}
+              </div>
+              {keyless ? (
+                <p className="text-[11.5px] text-[var(--color-ink-2)] mt-2 leading-snug">{price.note}</p>
+              ) : (
+                <div className="grid grid-cols-2 gap-2 mt-2 text-[12px]">
+                  <div className="rounded-lg border border-[var(--color-line)] px-2 py-1.5">
+                    <div className="text-[10px] uppercase tracking-wide text-[var(--color-ink-3)]">Вход</div>
+                    <div className="font-semibold text-[13.5px]">{price.input !== undefined ? `~$${price.input} / 1M` : 'по тарифу'}</div>
+                  </div>
+                  <div className="rounded-lg border border-[var(--color-line)] px-2 py-1.5">
+                    <div className="text-[10px] uppercase tracking-wide text-[var(--color-ink-3)]">Выход</div>
+                    <div className="font-semibold text-[13.5px]">{price.output !== undefined ? `~$${price.output} / 1M` : 'по тарифу'}</div>
+                  </div>
+                </div>
+              )}
+              <div className="flex items-center justify-between gap-2 mt-2.5">
+                <span className="text-[10.5px] text-[var(--color-ink-3)] leading-snug truncate">{price.note}</span>
+                {price.freeKeyUrl ? (
+                  <a className="text-[11px] font-semibold text-[var(--accent)] flex items-center gap-1 flex-none" href={price.freeKeyUrl} target="_blank" rel="noreferrer">
+                    <ExternalLink size={11} /> Получить ключ
+                  </a>
+                ) : (
+                  <span className="text-[10.5px] text-[var(--color-ink-3)] flex-none">API-ключ на сайте провайдера</span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-3 text-[12px] text-[var(--color-ink-3)]">
+        Как получить ключ: откройте официальный сайт провайдера → <b>API Keys / Create key</b> → создайте ключ → вставьте его в «API Manager».
+        Цены ориентировочные — перед оплатой сверяйтесь с тарифами провайдера.
+      </div>
+    </div>
+  );
 }
 
 export default function ModelsTab() {
@@ -36,6 +107,10 @@ export default function ModelsTab() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    for (const p of providers) providersCacheNames[p.id] = p.name;
+  }, [providers]);
 
   const rows = providers.flatMap((p) =>
     (onlyMine ? p.fetched : p.models).map((m) => ({
@@ -174,6 +249,7 @@ export default function ModelsTab() {
         «Каталожные» модели взяты из официальной документации провайдеров (см. источник при подключении ключа — реальный
         запрос GET /models). Доступность конкретной модели уточняйте у своего провайдера.
       </div>
+      <PriceSection />
     </div>
   );
 }

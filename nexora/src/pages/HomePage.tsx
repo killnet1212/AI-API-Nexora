@@ -12,6 +12,7 @@ import { usePopoverStore, usePop } from '../lib/popover';
 import PopoverPanel from '../components/ui/PopoverPanel';
 import Sparkline, { makeSeries } from '../components/home/Sparkline';
 import CatSleeping from '../components/home/CatSleeping';
+import { SendButton } from '../components/ui/SendButton';
 import { Avatar } from '../components/layout/TopBarActions';
 import type { FileNode } from '../lib/types';
 
@@ -74,7 +75,6 @@ export default function HomePage() {
   const defaultModel = useChats((s) => s.defaultModel);
   const setDefaultModel = useChats((s) => s.setDefaultModel);
   const createThread = useChats((s) => s.createThread);
-  const addMessage = useChats((s) => s.addMessage);
   const threads = useChats((s) => s.threads);
   const removeThread = useChats((s) => s.removeThread);
   const toast = useUi((s) => s.toast);
@@ -130,12 +130,8 @@ export default function HomePage() {
     const content = (text ?? draft).trim();
     if (!content) return;
     const id = createThread(model, content.slice(0, 42));
-    addMessage(id, {
-      id: Math.random().toString(36).slice(2),
-      role: 'user',
-      content,
-      ts: Date.now(),
-    });
+    // Hand the prompt to the chat page so it actually sends the message to the AI
+    sessionStorage.setItem('nexora:autosend', JSON.stringify({ threadId: id, content }));
     setDefaultModel(model);
     setDraft('');
     nav('/chat');
@@ -337,12 +333,12 @@ export default function HomePage() {
               </span>
               <span className="nx-stat-label">Стабильность</span>
             </div>
-            <div className="flex items-end justify-between gap-2 mt-3">
+            <div className="flex items-end gap-2 mt-3">
               <span className="nx-stat-value">{today.stability.toFixed(1)}%</span>
               {today.stability >= 99 && <span className="mb-1.5 w-2.5 h-2.5 rounded-full" style={{ background: 'var(--color-ok)', boxShadow: '0 0 8px rgba(34,197,94,0.9)' }} />}
             </div>
-            <div className="text-[11.5px] text-[var(--color-ink-3)] mt-1.5 max-w-[62%] leading-snug">успешных ответов</div>
-            <CatSleeping size={128} withBubble className="nx-stability-cat" />
+            <div className="text-[11.5px] text-[var(--color-ink-3)] mt-1.5 max-w-[58%] leading-snug">успешных ответов</div>
+            <CatSleeping size={150} withBubble className="nx-stability-cat" />
           </div>
         </div>
 
@@ -582,18 +578,7 @@ export default function HomePage() {
           )}
           <div className="w-px h-10 bg-[rgba(255,255,255,0.35)] mx-1.5" />
           <ModelPicker value={model} onChange={(m) => { setModel(m); setDefaultModel(m); }} align="bottom" />
-          <button
-            className="w-[64px] h-[60px] rounded-[20px] grid place-items-center transition-transform hover:scale-105 active:scale-95 flex-none"
-            style={{
-              background: 'linear-gradient(135deg, #ff9a2e, #ff7a00)',
-              color: '#fff',
-              boxShadow: '0 10px 26px -10px rgba(255,122,26,0.85)',
-            }}
-            onClick={() => send()}
-            aria-label="Отправить"
-          >
-            <Send size={20} />
-          </button>
+          <SendButton onClick={() => send()} disabled={!draft.trim()} title="Отправить" />
         </div>
       </div>
     </>

@@ -38,6 +38,44 @@ export function LogoMark({ size = 40, style }: { size?: number; style?: CSSPrope
 }
 
 /* ------------------------------------------------------------------
+   Assistant avatar — glowing orange orb with the metallic N.
+------------------------------------------------------------------ */
+export function LogoAvatar({ size = 34 }: { size?: number }) {
+  const id = 'avatar-n';
+  const s = size;
+  const inner = Math.round(s * 0.58);
+  return (
+    <span
+      className="inline-grid place-items-center flex-none rounded-full"
+      style={{
+        width: s,
+        height: s,
+        background:
+          'radial-gradient(circle at 32% 26%, #ffc06a 0%, #ff942e 42%, #ee6a05 76%, #c74a00 100%)',
+        boxShadow:
+          '0 4px 16px -4px rgba(255,122,26,0.85), inset 0 1px 2px rgba(255,255,255,0.6), inset 0 -3px 6px rgba(90,30,0,0.45)',
+        border: '1px solid rgba(255,190,120,0.55)',
+      }}
+      role="img"
+      aria-label="Nexora AI"
+    >
+      <svg width={inner} height={inner} viewBox="0 0 100 100" style={{ overflow: 'visible' }}>
+        <defs>
+          <linearGradient id={`${id}-s`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#ffffff" />
+            <stop offset="0.45" stopColor="#f2e3cd" />
+            <stop offset="1" stopColor="#d9b78a" />
+          </linearGradient>
+        </defs>
+        <path d={N_LEFT} fill={`url(#${id}-s)`} />
+        <path d={N_RIGHT} fill="#f4e6d3" opacity="0.94" />
+        <path d="M70 8 L82 8 C91 8 96 13 96 22 L96 30 L70 30 Z" fill="#ffffff" opacity="0.55" />
+      </svg>
+    </span>
+  );
+}
+
+/* ------------------------------------------------------------------
    Hero 3D logo: extruded N + specular highlight + orbit ring + glow.
    Mouse parallax rotates the whole assembly in 3D space.
 ------------------------------------------------------------------ */

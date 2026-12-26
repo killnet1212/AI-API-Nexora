@@ -10,11 +10,13 @@ interface ProfileState {
   accent: string;
   accent2: string;
   compact: boolean;
+  bg: string | null;
   setName: (v: string) => void;
   setNickname: (v: string) => void;
   setAvatar: (v: string | null) => void;
   setAccent: (a: string, a2: string) => void;
   setCompact: (v: boolean) => void;
+  setBg: (v: string | null) => void;
 }
 
 export const useProfile = create<ProfileState>()(
@@ -26,6 +28,7 @@ export const useProfile = create<ProfileState>()(
       accent: '#ff8a1e',
       accent2: '#ff6a00',
       compact: false,
+      bg: null,
       setName: (name) => set({ name }),
       setNickname: (nickname) => set({ nickname }),
       setAvatar: (avatar) => set({ avatar }),
@@ -35,6 +38,7 @@ export const useProfile = create<ProfileState>()(
         set({ accent, accent2 });
       },
       setCompact: (compact) => set({ compact }),
+      setBg: (bg) => set({ bg }),
     }),
     { name: 'nexora.profile' },
   ),

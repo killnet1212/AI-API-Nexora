@@ -694,6 +694,34 @@ app.get('/api/live/status', (_req, res) => {
   });
 });
 
+/* ================= avatar generation (keyless image API) ================= */
+const AVATAR_PROMPTS = [
+  'stylized fox',
+  'glowing orb',
+  'robot face',
+  'sleeping cat',
+  'astronaut helmet',
+  'crystal gem',
+];
+
+app.post('/api/avatar/generate', async (req, res) => {
+  const prompt = String(req.body?.prompt || '').slice(0, 200).trim();
+  const style = prompt
+    ? `portrait avatar icon of ${prompt}, geometric low-poly, warm orange gradient background, glowing rim light, centered, 1:1 square`
+    : `portrait avatar icon of a stylized ${AVATAR_PROMPTS[Math.floor(Math.random() * AVATAR_PROMPTS.length)]}, geometric low-poly, warm orange gradient background, glowing rim light, centered, 1:1 square`;
+  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(style)}?nologo=true&model=flux&seed=${Math.floor(Math.random() * 100000)}&width=512&height=512`;
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(30000) });
+    if (!r.ok) throw new Error(`источник ответил ${r.status}`);
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (!buf.length) throw new Error('пустое изображение');
+    const ext = r.headers.get('content-type')?.includes('png') ? 'png' : 'jpeg';
+    res.json({ image: `data:image/${ext};base64,${buf.toString('base64')}` });
+  } catch (e: any) {
+    res.status(503).json({ error: `Не удалось сгенерировать аватар: ${e.message || 'источник недоступен'}. Используйте встроенные аватарки.` });
+  }
+});
+
 /* ================= news (real RSS) ================= */
 interface NewsCache { ts: number; items: any[]; errors: string[] }
 
@@ -722,6 +750,15 @@ async function fetchFeed(feed: { url: string; source: string }): Promise<any[]> 
     const link = (block.match(/<link[^>]*>([\s\S]*?)<\/link>/i)?.[1] || '').replace(/^\s*<!\[CDATA\[|\]\]>\s*$/g, '').trim();
     const descRaw = block.match(/<description[^>]*>([\s\S]*?)<\/description>/i)?.[1] || '';
     const pub = block.match(/<pubDate[^>]*>([\s\S]*?)<\/pubDate>/i)?.[1] || '';
+    /* Extract a thumbnail: media:content/enclosure URL, then first image inside description */
+    const media =
+      block.match(/<media:content[^>]*\surl="([^"]+)"/i)?.[1] ||
+      block.match(/<media\:content[^>]*\surl="([^"]+)"/i)?.[1] ||
+      block.match(/<enclosure[^>]*\surl="([^"]+)"/i)?.[1] ||
+      '';
+    const desc = descRaw.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, ' ');
+    const imgHit = (desc.match(/https?:\/\/[^\s"'<>)]+\.(?:jpg|jpeg|png|webp|gif)(?:\?[^\s"'<>)]*)?/i) || [])[0] || '';
+    const image = (media || imgHit).trim();
     if (!title || !link) continue;
     items.push({
       title: stripTags(title).slice(0, 160),
@@ -729,6 +766,7 @@ async function fetchFeed(feed: { url: string; source: string }): Promise<any[]> 
       source: feed.source,
       ts: pub ? Date.parse(pub) || Date.now() : Date.now(),
       summary: stripTags(descRaw).slice(0, 220),
+      image: image || undefined,
     });
   }
   return items;

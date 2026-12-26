@@ -3,6 +3,54 @@ import { RefreshCw, Newspaper, ExternalLink, AlertTriangle } from 'lucide-react'
 import { apiGet } from '../../lib/api';
 import type { NewsItem } from '../../lib/types';
 
+function NewsCard({ n }: { n: NewsItem }) {
+  const [broken, setBroken] = useState(false);
+  const hasImage = !!n.image && !broken;
+  return (
+    <a
+      href={n.url}
+      target="_blank"
+      rel="noreferrer"
+      className="nx-card nx-card-hover p-3 flex items-stretch gap-4 block"
+    >
+      <div
+        className="w-[132px] flex-none self-stretch rounded-xl overflow-hidden relative grid place-items-center text-[var(--accent)]"
+        style={{
+          background: hasImage
+            ? undefined
+            : 'linear-gradient(135deg, rgba(255,138,30,0.16), rgba(255,154,46,0.05))',
+          minHeight: 108,
+        }}
+      >
+        {hasImage ? (
+          <img
+            src={n.image}
+            alt=""
+            loading="lazy"
+            className="absolute inset-0 w-full h-full object-cover"
+            onError={() => setBroken(true)}
+          />
+        ) : (
+          <Newspaper size={30} className="opacity-60" />
+        )}
+      </div>
+      <div className="min-w-0 flex-1 py-1">
+        <div className="text-[14.5px] font-semibold leading-snug hover:text-[var(--accent)] transition-colors">
+          {n.title}
+        </div>
+        {n.summary && (
+          <div className="text-[13px] text-[var(--color-ink-2)] mt-1.5 line-clamp-2 leading-snug">{n.summary}</div>
+        )}
+        <div className="flex items-center gap-3 mt-2.5 text-[12px] text-[var(--color-ink-3)]">
+          <span className="nx-badge bg-[rgba(255,138,30,0.12)] text-[var(--accent)]">{n.source}</span>
+          <span>{new Date(n.ts).toLocaleString('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+        </div>
+      </div>
+      <ExternalLink size={16} className="text-[var(--color-ink-3)] flex-none mt-2" />
+    </a>
+  );
+}
+
 export default function NewsTab() {
   const [items, setItems] = useState<NewsItem[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
@@ -74,27 +122,7 @@ export default function NewsTab() {
 
       <div className="space-y-3">
         {items.map((n, i) => (
-          <a
-            key={n.url + i}
-            href={n.url}
-            target="_blank"
-            rel="noreferrer"
-            className="nx-card nx-card-hover p-4 flex items-start gap-4 block"
-          >
-            <div className="min-w-0 flex-1">
-              <div className="text-[14.5px] font-semibold leading-snug hover:text-[var(--accent)] transition-colors">
-                {n.title}
-              </div>
-              {n.summary && (
-                <div className="text-[13px] text-[var(--color-ink-2)] mt-1.5 line-clamp-2 leading-snug">{n.summary}</div>
-              )}
-              <div className="flex items-center gap-3 mt-2.5 text-[12px] text-[var(--color-ink-3)]">
-                <span className="nx-badge bg-[rgba(255,138,30,0.12)] text-[var(--accent)]">{n.source}</span>
-                <span>{new Date(n.ts).toLocaleString('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
-              </div>
-            </div>
-            <ExternalLink size={16} className="text-[var(--color-ink-3)] flex-none mt-1" />
-          </a>
+          <NewsCard key={n.url + i} n={n} />
         ))}
       </div>
 
