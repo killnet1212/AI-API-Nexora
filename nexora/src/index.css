@@ -837,7 +837,7 @@ select:focus-visible,
   pointer-events: none;
 }
 
-/* ---------- Home: quick actions ---------- */
+/* ---------- Home: quick actions — glowing tiles ---------- */
 .nx-tile {
   display: flex;
   flex-direction: column;
@@ -846,22 +846,35 @@ select:focus-visible,
   gap: 10px;
   min-height: 116px;
   padding: 18px 12px 16px;
-  border-radius: 14px;
-  background: rgba(16, 16, 16, 0.96);
-  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.14), transparent 70%),
+    linear-gradient(180deg, rgba(24, 22, 34, 0.98), rgba(12, 12, 18, 0.98));
+  border: 1px solid rgba(139, 92, 246, 0.24);
   color: var(--color-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 12px 30px -18px rgba(0, 0, 0, 0.9),
+    0 0 18px -4px rgba(139, 92, 246, 0.35);
   transition:
-    background 0.18s ease,
-    border-color 0.18s ease,
-    transform 0.18s ease,
-    box-shadow 0.22s ease;
+    background 0.22s ease,
+    border-color 0.22s ease,
+    transform 0.22s ease,
+    box-shadow 0.28s ease,
+    filter 0.22s ease;
   text-align: center;
 }
 .nx-tile:hover {
-  background: #1a1408;
-  border-color: rgba(255, 138, 30, 0.45);
-  transform: translateY(-2px);
-  box-shadow: 0 14px 36px -20px rgba(255, 122, 26, 0.55);
+  transform: translateY(-3px);
+  border-color: rgba(255, 138, 30, 0.55);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 148, 30, 0.18), transparent 72%),
+    linear-gradient(180deg, rgba(30, 22, 12, 0.98), rgba(16, 12, 10, 0.98));
+  box-shadow:
+    0 18px 42px -18px rgba(255, 122, 26, 0.55),
+    0 0 28px -6px rgba(167, 139, 250, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  filter: brightness(1.12);
 }
 .nx-tile:active {
   transform: scale(0.985);
@@ -872,23 +885,16 @@ select:focus-visible,
   border-radius: 12px;
   display: grid;
   place-items: center;
+  transition: filter 0.22s ease, transform 0.22s ease;
+}
+.nx-tile:hover .nx-tile-icon {
+  filter: drop-shadow(0 0 10px currentColor);
+  transform: scale(1.12);
 }
 .nx-tile-label {
   font-size: 14px;
   font-weight: 600;
   line-height: 1.15;
-}
-
-/* ---------- Cat hero ---------- */
-.nx-cat {
-  animation: nx-catfloat 5.5s ease-in-out infinite;
-  filter: drop-shadow(0 18px 40px rgba(120, 80, 220, 0.35));
-  user-select: none;
-  pointer-events: none;
-}
-@keyframes nx-catfloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-9px); }
 }
 
 /* ---------- Code block (chat) ---------- */
@@ -994,11 +1000,6 @@ select:focus-visible,
   font-weight: 700;
 }
 
-/* ---------- Reduced-motion friendly ---------- */
-.nx-motion-off .nx-cat {
-  animation: none;
-}
-
 /* ---------- Top-right account cluster ---------- */
 .nx-top-btn {
   width: 40px;
@@ -1093,49 +1094,22 @@ select:focus-visible,
   margin: 4px 2px;
 }
 
-/* ============ animated cat ============ */
-.nx-cat-glow { animation: nx-cat-glow 3.2s ease-in-out infinite; }
-@keyframes nx-cat-glow { 0%,100% { opacity: 0.55; transform: scaleX(0.92); } 50% { opacity: 1; transform: scaleX(1.06); } }
-.nx-cat-body { animation: nx-cat-body 3.2s ease-in-out infinite; transform-origin: 120px 120px; }
-@keyframes nx-cat-body { 0%,100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 1.045); } }
-.nx-cat-belly { animation: nx-cat-belly 3.2s ease-in-out infinite; transform-origin: 122px 108px; }
-@keyframes nx-cat-belly { 0%,100% { transform: scale(1, 1); } 50% { transform: scale(1.02, 1.07); } }
-.nx-cat-head { animation: nx-cat-head 3.2s ease-in-out infinite; transform-origin: 62px 64px; }
-@keyframes nx-cat-head { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-1.4deg); } }
-.nx-cat-tail { animation: nx-cat-tail 3.4s ease-in-out infinite; transform-origin: 42px 118px; }
-@keyframes nx-cat-tail { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(3.4deg); } }
-.nx-cat-zz { animation: nx-cat-zz 2.8s ease-in-out infinite; opacity: 0; }
-.nx-cat-zz-1 { animation-delay: 0s; }
-.nx-cat-zz-2 { animation-delay: 1.35s; }
-@keyframes nx-cat-zz { 0% { opacity: 0; transform: translateY(2px) scale(0.72); } 25% { opacity: 0.95; } 100% { opacity: 0; transform: translateY(-12px) scale(1.18); } }
-.nx-cat-bubble { animation: nx-cat-bubble 4s ease-in-out infinite; }
-@keyframes nx-cat-bubble { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-.nx-cat-bulb { animation: nx-cat-bulb 2.1s ease-in-out infinite; transform-origin: 196px 18px; }
-@keyframes nx-cat-bulb { 0%,100% { transform: scale(0.96); filter: brightness(0.85); } 50% { transform: scale(1.05); filter: brightness(1.35); } }
-
-/* ---------- Stability tile: real cat resting on the card ---------- */
-.nx-stat-cat {
-  overflow: visible;
+/* Hero: AI-generated cat resting at the top of the page */
+.hero-cat {
+  height: clamp(230px, 34vh, 330px);
+  width: auto;
+  max-width: 38vw;
+  border-radius: 28px;
+  animation: hero-cat-float 6s ease-in-out infinite;
+  filter: drop-shadow(0 24px 48px rgba(0, 0, 0, 0.55));
+  mask-image: radial-gradient(ellipse 94% 90% at 62% 52%, black 55%, transparent 86%);
+  -webkit-mask-image: radial-gradient(ellipse 94% 90% at 62% 52%, black 55%, transparent 86%);
 }
-.nx-stability-cat {
-  position: absolute;
-  right: -10px;
-  bottom: -12px;
-  width: 142px;
-  height: auto;
-  pointer-events: none;
-  z-index: 3;
-  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.55));
+@keyframes hero-cat-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
 }
-/* animation kill-switch (motion toggle in settings) */
-.nx-motion-off .nx-cat-glow,
-.nx-motion-off .nx-cat-body,
-.nx-motion-off .nx-cat-belly,
-.nx-motion-off .nx-cat-head,
-.nx-motion-off .nx-cat-tail,
-.nx-motion-off .nx-cat-zz,
-.nx-motion-off .nx-cat-bubble,
-.nx-motion-off .nx-cat-bulb {
+.nx-motion-off .hero-cat {
   animation: none !important;
 }
 

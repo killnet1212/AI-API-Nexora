@@ -5,7 +5,8 @@ import type { NewsItem } from '../../lib/types';
 
 function NewsCard({ n }: { n: NewsItem }) {
   const [broken, setBroken] = useState(false);
-  const hasImage = !!n.image && !broken;
+  const proxied = n.image ? `/api/news/image?u=${encodeURIComponent(n.image)}` : '';
+  const hasImage = !!proxied && !broken;
   return (
     <a
       href={n.url}
@@ -24,7 +25,7 @@ function NewsCard({ n }: { n: NewsItem }) {
       >
         {hasImage ? (
           <img
-            src={n.image}
+            src={proxied}
             alt=""
             loading="lazy"
             className="absolute inset-0 w-full h-full object-cover"

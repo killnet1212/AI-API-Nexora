@@ -16,10 +16,10 @@ import { mdToHtml } from '../lib/md';
 import { SendButton, StopButton } from '../components/ui/SendButton';
 
 const ACTIONS = [
-  { label: 'Написать код', icon: Code2, fill: 'Напиши код: ', width: 243 },
-  { label: 'Объяснить концепт', icon: BarChart3, fill: 'Объясни концепт: ', width: 286 },
-  { label: 'Обработать файл', icon: Zap, file: true, width: 273 },
-  { label: 'Доступ к инструментам', icon: LayoutGrid, to: '/tools', width: 329 },
+  { label: 'Написать код', icon: Code2, fill: 'Напиши код: ', width: 230 },
+  { label: 'Объяснить концепт', icon: BarChart3, fill: 'Объясни концепт: ', width: 250 },
+  { label: 'Обработать файл', icon: Zap, file: true, width: 250 },
+  { label: 'Доступ к инструментам', icon: LayoutGrid, to: '/tools', width: 280 },
 ];
 
 export default function ChatPage() {
@@ -508,20 +508,20 @@ function ToggleButton({ active, title, onClick, icon: Icon }: { active: boolean;
 
 function EmptyState({ name, onAction }: { name: string; onAction: (a: any) => void }) {
   return (
-    <div className="relative left-[-10px] flex flex-col items-center justify-center text-center pt-[100px] pb-10 nx-fade-in">
-      <Logo3D size={236} className="relative left-[2px] top-[-1px]" />
-      <h2 className="text-[60px] leading-[1.1] font-extrabold tracking-tight mt-[26px]">
+    <div className="relative left-[-10px] flex flex-col items-center justify-center text-center min-h-[100%] py-6 nx-fade-in">
+      <Logo3D size={300} imageHeight={172} image="/nexora-reference-n.png" className="relative left-[2px] top-[-1px]" />
+      <h2 className="text-[clamp(40px,4.6vw,60px)] leading-[1.1] font-extrabold tracking-tight mt-[22px]">
         Nexora <span style={{ color: 'var(--accent)' }}>AI</span>
       </h2>
-      <p className="text-[25px] leading-[1.2] text-[var(--color-ink-2)] mt-1">Ваш ИИ-помощник. Задавайте вопросы.</p>
+      <p className="text-[clamp(15px,1.5vw,25px)] leading-[1.25] text-[var(--color-ink-2)] mt-1.5">Ваш ИИ-помощник. Задавайте вопросы.</p>
 
-      <div className="relative left-[-10px] flex flex-wrap justify-center gap-[20px] mt-[34px] w-full max-w-[1240px] px-2">
+      <div className="relative left-[-10px] flex flex-wrap justify-center gap-[16px] mt-[34px] w-full max-w-[1190px] px-4">
         {ACTIONS.map((a) => (
           <button
             key={a.label}
             onClick={() => onAction(a)}
-            className="group flex items-center justify-center gap-[26px] h-[68px] px-4 rounded-[24px] border border-[var(--color-line)] bg-[rgba(255,255,255,0.03)] hover:bg-[rgba(255,255,255,0.07)] hover:border-[rgba(255,138,30,0.4)] transition-all hover:-translate-y-0.5 flex-none"
-            style={{ width: a.width, boxShadow: '0 10px 30px -18px rgba(0,0,0,0.9)' }}
+            className="group flex items-center justify-center gap-[14px] h-[64px] px-4 rounded-[24px] border border-[var(--color-line)] bg-[rgba(255,255,255,0.03)] hover:bg-[rgba(255,255,255,0.07)] hover:border-[rgba(255,138,30,0.4)] transition-all hover:-translate-y-0.5 flex-none min-w-0"
+            style={{ width: `min(${a.width}px, 100%)`, boxShadow: '0 10px 30px -18px rgba(0,0,0,0.9)' }}
           >
             <a.icon
               size={36}
@@ -529,7 +529,7 @@ function EmptyState({ name, onAction }: { name: string; onAction: (a: any) => vo
               fill={a.label === 'Обработать файл' || a.label === 'Доступ к инструментам' ? 'currentColor' : 'none'}
               className="text-[var(--accent)] flex-none"
             />
-            <span className="text-[18px] font-medium whitespace-nowrap">{a.label}</span>
+            <span className="text-[17px] font-medium whitespace-nowrap">{a.label}</span>
           </button>
         ))}
       </div>

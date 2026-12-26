@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
-  User, BarChart3, Wallet, Cpu, History, Palette, Settings2, Camera, Trash2, Save, Sparkles,
+  User, BarChart3, Wallet, Cpu, History, Palette, Settings2, Trash2, Save,
 } from 'lucide-react';
 import Modal from '../ui/Modal';
 import { useProfile, useChats, useUi } from '../../lib/store';
-import { apiGet, apiSend } from '../../lib/api';
+import { apiGet } from '../../lib/api';
 import { AVATAR_PRESETS, BG_PRESETS } from '../../lib/presets';
 import type { LogRow } from '../../lib/types';
 
@@ -116,39 +116,7 @@ export default function ProfileModal() {
 
 /* ---------------- tabs ---------------- */
 
-function ProfileTab({ p, toast }: { p: any; toast: (t: string, k?: any) => void }) {
-  const [genPrompt, setGenPrompt] = useState('');
-  const [genBusy, setGenBusy] = useState(false);
-  const onAvatar = (file?: File) => {
-    if (!file) return;
-    if (file.size > 700_000) {
-      toast('Файл слишком большой — до 700 КБ', 'error');
-      return;
-    }
-    const r = new FileReader();
-    r.onload = () => {
-      p.setAvatar(String(r.result));
-      toast('Аватар обновлён', 'ok');
-    };
-    r.readAsDataURL(file);
-  };
-  const generate = async () => {
-    setGenBusy(true);
-    try {
-      const r = await apiSend<{ image?: string; error?: string }>('/api/avatar/generate', 'POST', { prompt: genPrompt.trim() });
-      if (r.image) {
-        p.setAvatar(r.image);
-        setGenPrompt('');
-        toast('Аватар сгенерирован ИИ', 'ok');
-      } else {
-        toast(r.error || 'Не удалось сгенерировать аватар', 'error');
-      }
-    } catch (e: any) {
-      toast(e.message || 'Не удалось сгенерировать аватар', 'error');
-    } finally {
-      setGenBusy(false);
-    }
-  };
+function ProfileTab({ p }: { p: any; toast: (t: string, k?: any) => void }) {
   return (
     <div className="space-y-6">
       <div>
@@ -156,44 +124,24 @@ function ProfileTab({ p, toast }: { p: any; toast: (t: string, k?: any) => void 
         <p className="text-[13px] text-[var(--color-ink-2)] mt-0.5">Ваши личные данные — хранятся только на этом устройстве.</p>
       </div>
       <div className="flex items-center gap-5">
-        <label className="relative group cursor-pointer flex-none">
+        <div className="flex-none">
           <AvatarBig src={p.avatar} name={p.name} />
-          <span className="absolute inset-0 rounded-full bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity grid place-items-center text-white">
-            <Camera size={22} />
-          </span>
-          <input type="file" accept="image/*" className="hidden" onChange={(e) => onAvatar(e.target.files?.[0])} />
-        </label>
+        </div>
         <div className="flex-1 min-w-0 space-y-2">
-          <div className="flex items-center gap-2 flex-wrap">
-            <button className="nx-btn" onClick={() => (document.querySelector('input[type=file]') as HTMLInputElement)?.click()}>
-              Загрузить аватар
-            </button>
-            {p.avatar && (
+          {p.avatar && (
+            <div className="flex items-center gap-2 flex-wrap">
               <button className="nx-btn nx-btn-ghost text-[var(--color-err)]" onClick={() => p.setAvatar(null)}>
                 <Trash2 size={14} /> Убрать
               </button>
-            )}
-          </div>
-          <div className="flex items-center gap-2">
-            <input
-              className="nx-input"
-              placeholder="Опишите аватар для ИИ (необязательно)"
-              value={genPrompt}
-              maxLength={120}
-              onChange={(e) => setGenPrompt(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && !genBusy && generate()}
-            />
-            <button className="nx-btn nx-btn-primary flex-none" onClick={generate} disabled={genBusy}>
-              <Sparkles size={14} /> {genBusy ? 'Генерируется…' : 'Сгенерировать ИИ'}
-            </button>
-          </div>
+            </div>
+          )}
           <p className="text-[11.5px] text-[var(--color-ink-3)]">
-            Сгенерируйте аватар по описанию или выберите встроенный (AI-генерация) ниже.
+            Выберите встроенный аватар из списка ниже.
           </p>
         </div>
       </div>
       <div>
-        <div className="text-[13px] font-medium mb-2.5">Встроенные AI-аватарки</div>
+        <div className="text-[13px] font-medium mb-2.5">Встроенные аватарки</div>
         <div className="flex gap-3 flex-wrap">
           {AVATAR_PRESETS.map((preset) => {
             const active = p.avatar === preset.src;

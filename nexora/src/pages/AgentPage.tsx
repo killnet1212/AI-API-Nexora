@@ -462,7 +462,7 @@ export default function AgentPage() {
         <div className="max-w-[880px] mx-auto">
           {!thread || (thread.messages.length === 0 && !busy) ? (
             <div className="flex flex-col items-center justify-center text-center pt-6 pb-10 nx-fade-in">
-              <Logo3D size={226} />
+              <Logo3D size={272} imageHeight={156} image="/nexora-reference-n.png" />
               <h2 className="text-[34px] font-extrabold tracking-tight mt-2">
                 Универсальный <span style={{ color: 'var(--accent)' }}>агент</span>
               </h2>

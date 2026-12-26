@@ -11,7 +11,6 @@ import { apiGet } from '../lib/api';
 import { usePopoverStore, usePop } from '../lib/popover';
 import PopoverPanel from '../components/ui/PopoverPanel';
 import Sparkline, { makeSeries } from '../components/home/Sparkline';
-import CatSleeping from '../components/home/CatSleeping';
 import { SendButton } from '../components/ui/SendButton';
 import { Avatar } from '../components/layout/TopBarActions';
 import type { FileNode } from '../lib/types';
@@ -245,11 +244,7 @@ export default function HomePage() {
       <div className="flex-1 overflow-y-auto pl-[46px] pr-[30px] pb-6">
         {/* hero */}
         <div className="relative flex items-center gap-8 pt-2 pb-[26px]">
-          <div
-            className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 rounded-full"
-            style={{ width: 340, height: 190, background: 'radial-gradient(closest-side, rgba(139,92,246,0.22), transparent 72%)', filter: 'blur(22px)' }}
-          />
-          <div className="min-w-0 relative">
+          <div className="min-w-0 relative max-w-[62%]">
             <div
               className="inline-flex items-center gap-2.5 h-9 px-4 rounded-full text-[13.5px] font-semibold mb-5"
               style={{
@@ -275,8 +270,12 @@ export default function HomePage() {
             </h1>
             <p className="text-[17px] text-[var(--color-ink-2)] mt-3">Ваш личный помощник для работы с ИИ</p>
           </div>
-
-          {/* hero right side intentionally clean — the cat lives on the Stability tile */}
+          <img
+            src="/hero-cat.jpg"
+            alt="Спящая кошка"
+            draggable={false}
+            className="hero-cat ml-auto flex-none select-none"
+          />
         </div>
 
         {/* ---------- stats ---------- */}
@@ -326,7 +325,7 @@ export default function HomePage() {
             <Sparkline data={makeSeries(5, 14, 18, 45)} stroke={PURPLE} className="nx-sparkline" />
           </div>
 
-          <div className="nx-stat nx-stat-cat">
+          <div className="nx-stat">
             <div className="flex items-center gap-3">
               <span className="nx-stat-icon" style={{ background: 'rgba(255,179,71,0.13)', color: ORANGE }}>
                 <ShieldCheck size={19} />
@@ -337,8 +336,7 @@ export default function HomePage() {
               <span className="nx-stat-value">{today.stability.toFixed(1)}%</span>
               {today.stability >= 99 && <span className="mb-1.5 w-2.5 h-2.5 rounded-full" style={{ background: 'var(--color-ok)', boxShadow: '0 0 8px rgba(34,197,94,0.9)' }} />}
             </div>
-            <div className="text-[11.5px] text-[var(--color-ink-3)] mt-1.5 max-w-[58%] leading-snug">успешных ответов</div>
-            <CatSleeping size={150} withBubble className="nx-stability-cat" />
+            <div className="text-[11.5px] text-[var(--color-ink-3)] mt-1.5">успешных ответов</div>
           </div>
         </div>
 
@@ -577,7 +575,7 @@ export default function HomePage() {
             </PopoverPanel>
           )}
           <div className="w-px h-10 bg-[rgba(255,255,255,0.35)] mx-1.5" />
-          <ModelPicker value={model} onChange={(m) => { setModel(m); setDefaultModel(m); }} align="bottom" />
+          <ModelPicker value={model} onChange={(m) => { setModel(m); setDefaultModel(m); }} align="top" />
           <SendButton onClick={() => send()} disabled={!draft.trim()} title="Отправить" />
         </div>
       </div>

@@ -5,6 +5,7 @@ import { apiGet, apiSend } from '../../lib/api';
 import { invalidateModels } from '../../components/chat/ModelPicker';
 import { useUi } from '../../lib/store';
 import { PROVIDER_PRICES } from '../../lib/providerPrices';
+import { PROVIDERS as PROVIDER_META } from '../../lib/providers';
 
 interface PView {
   id: string;
@@ -34,6 +35,7 @@ function PriceSection() {
         {rows.map(([id, price]) => {
           const keyless = price.pricingModel === 'free' || price.pricingModel === 'local';
           const name = providersCacheNames[id] || id;
+          const meta = PROVIDER_META.find((m) => m.id === id);
           return (
             <div key={id} className="nx-card p-3.5">
               <div className="flex items-center gap-2.5">
@@ -65,13 +67,23 @@ function PriceSection() {
               )}
               <div className="flex items-center justify-between gap-2 mt-2.5">
                 <span className="text-[10.5px] text-[var(--color-ink-3)] leading-snug truncate">{price.note}</span>
-                {price.freeKeyUrl ? (
-                  <a className="text-[11px] font-semibold text-[var(--accent)] flex items-center gap-1 flex-none" href={price.freeKeyUrl} target="_blank" rel="noreferrer">
-                    <ExternalLink size={11} /> Получить ключ
-                  </a>
-                ) : (
-                  <span className="text-[10.5px] text-[var(--color-ink-3)] flex-none">API-ключ на сайте провайдера</span>
-                )}
+                <div className="flex items-center gap-1.5 flex-none">
+                  {keyless && price.freeKeyUrl && (
+                    <a className="text-[11px] font-semibold text-[var(--accent)] flex items-center gap-1 px-2 py-1 rounded-md hover:bg-[rgba(255,138,30,0.12)] transition-colors" href={price.freeKeyUrl} target="_blank" rel="noreferrer">
+                      <ExternalLink size={11} /> Получить ключ
+                    </a>
+                  )}
+                  {meta?.site && (
+                    <a className="text-[11px] font-semibold text-[var(--accent)] flex items-center gap-1 px-2 py-1 rounded-md hover:bg-[rgba(255,138,30,0.12)] transition-colors" href={meta.site} target="_blank" rel="noreferrer">
+                      <ExternalLink size={11} /> Сайт
+                    </a>
+                  )}
+                  {meta?.docs && (
+                    <a className="text-[11px] font-semibold text-[var(--color-ink-2)] flex items-center gap-1 px-2 py-1 rounded-md hover:bg-[rgba(255,255,255,0.07)] hover:text-white transition-colors" href={meta.docs} target="_blank" rel="noreferrer">
+                      <ExternalLink size={11} /> Документация
+                    </a>
+                  )}
+                </div>
               </div>
             </div>
           );

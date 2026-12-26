@@ -694,34 +694,6 @@ app.get('/api/live/status', (_req, res) => {
   });
 });
 
-/* ================= avatar generation (keyless image API) ================= */
-const AVATAR_PROMPTS = [
-  'stylized fox',
-  'glowing orb',
-  'robot face',
-  'sleeping cat',
-  'astronaut helmet',
-  'crystal gem',
-];
-
-app.post('/api/avatar/generate', async (req, res) => {
-  const prompt = String(req.body?.prompt || '').slice(0, 200).trim();
-  const style = prompt
-    ? `portrait avatar icon of ${prompt}, geometric low-poly, warm orange gradient background, glowing rim light, centered, 1:1 square`
-    : `portrait avatar icon of a stylized ${AVATAR_PROMPTS[Math.floor(Math.random() * AVATAR_PROMPTS.length)]}, geometric low-poly, warm orange gradient background, glowing rim light, centered, 1:1 square`;
-  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(style)}?nologo=true&model=flux&seed=${Math.floor(Math.random() * 100000)}&width=512&height=512`;
-  try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(30000) });
-    if (!r.ok) throw new Error(`источник ответил ${r.status}`);
-    const buf = Buffer.from(await r.arrayBuffer());
-    if (!buf.length) throw new Error('пустое изображение');
-    const ext = r.headers.get('content-type')?.includes('png') ? 'png' : 'jpeg';
-    res.json({ image: `data:image/${ext};base64,${buf.toString('base64')}` });
-  } catch (e: any) {
-    res.status(503).json({ error: `Не удалось сгенерировать аватар: ${e.message || 'источник недоступен'}. Используйте встроенные аватарки.` });
-  }
-});
-
 /* ================= news (real RSS) ================= */
 interface NewsCache { ts: number; items: any[]; errors: string[] }
 
@@ -754,11 +726,22 @@ async function fetchFeed(feed: { url: string; source: string }): Promise<any[]> 
     const media =
       block.match(/<media:content[^>]*\surl="([^"]+)"/i)?.[1] ||
       block.match(/<media\:content[^>]*\surl="([^"]+)"/i)?.[1] ||
-      block.match(/<enclosure[^>]*\surl="([^"]+)"/i)?.[1] ||
+      block.match(/<media:thumbnail[^>]*\surl="([^"]+)"/i)?.[1] ||
+      block.match(/<media\:thumbnail[^>]*\surl="([^"]+)"/i)?.[1] ||
+      block.match(/<enclosure[^>]*\surl="([^"]+)"[^>]*>/i)?.[1] ||
+      block.match(/<itunes:image[^>]*\shref="([^"]+)"/i)?.[1] ||
       '';
-    const desc = descRaw.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, ' ');
-    const imgHit = (desc.match(/https?:\/\/[^\s"'<>)]+\.(?:jpg|jpeg|png|webp|gif)(?:\?[^\s"'<>)]*)?/i) || [])[0] || '';
-    const image = (media || imgHit).trim();
+    const descRawClean = descRaw.replace(/<!\[CDATA\[|\]\]>/g, '');
+    const desc = descRawClean.replace(/<[^>]+>/g, ' ');
+    // feeds often HTML-encode the description — decode once so <img> matches
+    const descDecoded = descRawClean
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#0?39;|&apos;/gi, "'");
+    const htmlImg = (descDecoded.match(/<img[^>]+(?:src|data-src|data-type)=["']([^"']+)["']/i) || [])[1] || '';
+    const imgHit = (desc.match(/https?:\/\/[^\s"'<>)]+\.(?:jpg|jpeg|png|webp|gif|avif)(?:\?[^\s"'<>)]*)?/i) || [])[0] || '';
+    const image = (media || htmlImg || imgHit).trim();
     if (!title || !link) continue;
     items.push({
       title: stripTags(title).slice(0, 160),
@@ -788,6 +771,65 @@ app.get('/api/news', async (_req, res) => {
   const top = items.slice(0, 30);
   if (top.length) writeJson('news-cache.json', { ts: Date.now(), items: top, errors });
   res.json({ items: top, cached: false, errors });
+});
+
+/* ================= news image proxy ================= */
+// Browser <img src> requests from third-party hosts get blocked by hotlink
+// protection / referer checks — proxy the bytes through the backend instead.
+const newsImageCache = new Map<string, { buf: Buffer; type: string; ts: number }>();
+const NEWS_IMG_MAX = 6 * 1024 * 1024;
+
+function isSafeImageUrl(raw: string): boolean {
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+    const host = u.hostname.toLowerCase();
+    if (host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0') return false;
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return false; // block private IP literals
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+app.get('/api/news/image', async (req, res) => {
+  const u = typeof req.query.u === 'string' ? req.query.u : '';
+  if (!isSafeImageUrl(u)) return res.status(400).end();
+  const hit = newsImageCache.get(u);
+  if (hit && Date.now() - hit.ts < 24 * 3600_000) {
+    res.setHeader('Content-Type', hit.type);
+    res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
+    return res.send(hit.buf);
+  }
+  try {
+    const r = await fetch(u, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) NexoraNews/1.0',
+        'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9',
+      },
+      signal: AbortSignal.timeout(8000),
+      redirect: 'follow',
+    });
+    if (!r.ok) return res.status(404).end();
+    const type = (r.headers.get('content-type') || '').split(';')[0].toLowerCase();
+    if (!type.startsWith('image/')) return res.status(404).end();
+    const len = Number(r.headers.get('content-length') || 0);
+    if (len && len > NEWS_IMG_MAX) return res.status(404).end();
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (!buf.length || buf.length > NEWS_IMG_MAX) return res.status(404).end();
+    newsImageCache.set(u, { buf, type, ts: Date.now() });
+    if (newsImageCache.size > 300) {
+      // evict oldest
+      const oldest = [...newsImageCache.entries()].sort((a, b) => a[1].ts - b[1].ts)[0];
+      if (oldest) newsImageCache.delete(oldest[0]);
+    }
+    res.setHeader('Content-Type', type);
+    res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
+    res.send(buf);
+  } catch {
+    res.status(404).end();
+  }
 });
 
 /* ================= MCP ================= */
