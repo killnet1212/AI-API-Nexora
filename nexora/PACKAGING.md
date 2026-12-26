@@ -66,3 +66,17 @@ npx tsx server/index.ts --prod    # далее открой http://localhost:300
 - Electron-бинарник нужен для `.exe` — без интернета на машине сборщика его нет.
 - `.exe` из репозитория не коммитится — его собирают на машине с Windows.
 - NSIS-установщик можно пропустить: само Electron-приложение работает без него.
+
+## Сборка .exe через GitHub Actions (без локального Windows)
+
+Релизный workflow уже добавлен в репозиторий (`.github/workflows/windows-exe.yml`).
+Как получить `.exe`:
+
+1. Запушьте ветку (ветка с содержимым workflow должна быть в репозитории).
+2. Откройте вкладку **Actions → Build Windows .exe → Run workflow**.
+3. Дождитесь завершения (~10–15 минут) и скачайте артефакт `NexoraAI-Windows`
+   (внутрь: `NexoraAI-Setup-1.0.0-current.exe`, `NexoraAI-Portable-1.0.0.zip`
+   и распакованная desktop-сборка `NexoraAI-win32-x64/`).
+
+Весь .exe-файл будет собран `windows-latest`-runner'ом GitHub (Electron
+download и NSIS штатно работают там, чего не хватает Linux-песочнице).
