@@ -275,7 +275,7 @@ export default function HomePage() {
         </div>
 
         {/* ---------- stats ---------- */}
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-[16px] mb-[18px]">
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-[14px] mb-[16px]">
           <div className="nx-stat">
             <div className="flex items-center gap-3">
               <span className="nx-stat-icon" style={{ background: 'rgba(167,139,250,0.13)', color: PURPLE }}>
@@ -339,14 +339,14 @@ export default function HomePage() {
         {/* ---------- quick actions + recent ---------- */}
         <div className="grid grid-cols-1 xl:grid-cols-[698fr_560fr] gap-[24px] mb-6">
           {/* quick actions */}
-          <div className="nx-card p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2.5 font-bold text-[19px]">
+          <div className="nx-card p-5">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2.5 font-bold text-[18px]">
                 <Zap size={20} className="text-[var(--accent)]" fill="currentColor" /> Быстрые действия
               </div>
               <span className="text-[12px] text-[var(--color-ink-3)]">6 инструментов</span>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-3 gap-2.5">
               {quickActions.map((a) => (
                 <button
                   key={a.id}
@@ -368,7 +368,7 @@ export default function HomePage() {
                 </button>
               ))}
             </div>
-            <div className="mt-5 flex items-center gap-2.5 text-[13px] text-[var(--color-ink-3)]">
+            <div className="mt-4 flex items-center gap-2.5 text-[12.5px] text-[var(--color-ink-3)]">
               <Activity size={15} className="text-[var(--color-ink-3)]" />
               Личный помощник для работы с ИИ — нажмите «AI Чат», чтобы начать.
             </div>

@@ -67,39 +67,25 @@ export default function ClaudeMark({
           </radialGradient>
         </defs>
 
-        {/* back petals — depth */}
-        <g fill="url(#claude-back)">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <path
-              key={`b-${i}`}
-              d="M50 4 C45 22.5 45 33.5 50 44 C55 33.5 55 22.5 50 4 Z"
-              transform={`rotate(${i * 45} 50 50) translate(0 2.4)`}
-              opacity="0.75"
-            />
-          ))}
-        </g>
-
-        {/* main petals */}
-        <g fill="url(#claude-g)">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <path
-              key={i}
-              d="M50 4 C44.6 21.5 44.6 32.5 50 43.5 C55.4 32.5 55.4 21.5 50 4 Z"
-              transform={`rotate(${i * 45} 50 50)`}
-            />
-          ))}
-        </g>
-
-        {/* inner petal sheen */}
-        <g opacity="0.5" fill="#ffffff">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <path
-              key={`s-${i}`}
-              d="M50 12 C46.4 24 46.4 32 50 40.5 C47 32 47 24 50 12 Z"
-              transform={`rotate(${i * 45} 50 50)`}
-            />
-          ))}
-        </g>
+        {/* 10 crisp rays, alternating length */}
+        {[47, 37, 44, 35, 46, 34, 43, 36, 45, 37].map((len, i) => {
+          const a = i * 36;
+          const w = len > 40 ? 2.45 : 2.0;
+          const tipX = 50;
+          const tipY = 50 - len;
+          const d = `M${tipX} ${tipY} C${50 - w - 1.1} ${50 - len * 0.58} ${50 - w * 0.55} ${50 - len * 0.24} 50 ${50 - 3.2} C${50 + w * 0.55} ${50 - len * 0.24} ${50 + w + 1.1} ${50 - len * 0.58} ${tipX} ${tipY} Z`;
+          return (
+            <g key={i} transform={`rotate(${a} 50 50)`}>
+              <path d={d} transform="translate(0 2.2)" fill="url(#claude-back)" opacity="0.72" />
+              <path d={d} fill="url(#claude-g)" />
+              <path d={d} fill="url(#claude-g)" opacity="0" />
+              <path
+                d={`M50 ${tipY + 4} C${50 - w * 0.38} ${50 - len * 0.55} ${50 - w * 0.18} ${50 - len * 0.24} 50 ${50 - 5} C${50 + w * 0.18} ${50 - len * 0.24} ${50 + w * 0.38} ${50 - len * 0.55} 50 ${tipY + 4} Z`}
+                fill="#fff" opacity="0.55"
+              />
+            </g>
+          );
+        })}
 
         {/* center disc */}
         <circle cx="50" cy="50" r="12.4" fill="#c8540a" opacity="0.85" />
